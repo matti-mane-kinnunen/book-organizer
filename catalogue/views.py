@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from . import lookups, services
 from .forms import BookcaseForm, CopyForm, NewBookForm, ShelfForm, TitleForm
-from .models import Bookcase, Category, Copy, Lookup, Room, Shelf, Title
+from .models import Bookcase, Category, Copy, Lookup, Shelf, Title
 
 
 TO_CHECK = [Lookup.Status.CHECK, Lookup.Status.MISSING, Lookup.Status.FAILED]
@@ -64,10 +64,7 @@ def bookcase_edit(request, pk=None):
     form = BookcaseForm(request.POST or None, instance=bookcase)
     if form.is_valid():
         return redirect(form.save())
-    return _form(
-        request, form, f'Edit {bookcase}' if bookcase else 'Add a bookcase',
-        back=bookcase, rooms=Room.objects.all(),
-    )  # fmt: skip
+    return _form(request, form, f'Edit {bookcase}' if bookcase else 'Add a bookcase', back=bookcase)
 
 
 def bookcase_delete(request, pk):
@@ -208,8 +205,8 @@ def _number(text):
     return int(text) if text and text.isascii() and text.isdigit() and len(text) < 19 else None
 
 
-def _form(request, form, heading, back=None, **context):
-    context |= {'form': form, 'heading': heading, 'back': back}
+def _form(request, form, heading, back=None):
+    context = {'form': form, 'heading': heading, 'back': back}
     return render(request, 'catalogue/form.html', context)
 
 

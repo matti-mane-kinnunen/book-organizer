@@ -3,7 +3,7 @@ from django.db import transaction
 
 from . import services
 from .models import Bookcase, Copy, Room, Shelf, Title
-from .text import clean_isbn
+from .text import clean_isbn, normalise
 
 
 class ShelfField(forms.ModelChoiceField):
@@ -17,8 +17,10 @@ class ShelfField(forms.ModelChoiceField):
 
 
 class BookcaseForm(forms.ModelForm):
-    room_name = forms.CharField(
-        label='Room', max_length=100, required=False, help_text='A new room is added if needed.'
+    # A real list: the suggestions of a text field do not open in every browser.
+    room = forms.ModelChoiceField(Room.objects.all(), required=False, empty_label='No room')
+    new_room = forms.CharField(
+        label='Or a new room', max_length=100, required=False, help_text='Leave empty to use the list.'
     )
     shelf_count = forms.IntegerField(
         label='Number of shelves', min_value=1, max_value=30, help_text='Counted from the top.'
@@ -30,14 +32,20 @@ class BookcaseForm(forms.ModelForm):
         labels = {'label': 'Name'}
         help_texts = {'label': 'For example b-1.'}
 
-    field_order = ['label', 'room_name', 'shelf_count', 'note']
+    field_order = ['label', 'room', 'new_room', 'shelf_count', 'note']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['room_name'].widget.attrs['list'] = 'rooms'
         if self.instance.pk:
-            self.initial['room_name'] = self.instance.room.name if self.instance.room else ''
+            self.initial['room'] = self.instance.room_id
             self.initial['shelf_count'] = self.instance.shelves.count()
+        else:
+            # Bookcases are usually added one room at a time.
+            last = Bookcase.objects.order_by('pk').last()
+            self.initial['room'] = last.room_id if last else None
+        if not Room.objects.exists():
+            del self.fields['room']
+            self.fields['new_room'].label, self.fields['new_room'].help_text = 'Room', ''
 
     def clean(self):
         data = super().clean()
@@ -54,8 +62,12 @@ class BookcaseForm(forms.ModelForm):
 
     @transaction.atomic
     def save(self):
-        name = self.cleaned_data['room_name']
-        self.instance.room = Room.objects.get_or_create(name=name)[0] if name else None
+        self.instance.room = self.cleaned_data.get('room')
+        name = self.cleaned_data['new_room']
+        if name:
+            # 'living room' is the same as 'Living room'.
+            same = [room for room in Room.objects.all() if normalise(room.name) == normalise(name)]
+            self.instance.room = same[0] if same else Room.objects.create(name=name)
         bookcase = super().save()
         services.set_shelf_count(bookcase, self.cleaned_data['shelf_count'])
         return bookcase

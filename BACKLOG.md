@@ -5,7 +5,7 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 ## Tasks
 
 - [ ] Matti: go through the 14 books to check and the 16 not found on the lookup page (D11).
-- [ ] Matti: try photographing a saved shelf again (D19–D21). It has been tested with an older photo of b-1, but not yet with a new reading by Claude.
+- [ ] Photographing again (D19): a book that is taken off completely, and a new book, have not been tried with a real photo yet.
 - [ ] Matti: name the bookcases outside the living room and the corridor, such as the one in photo 7791 (D4).
 - [ ] Matti: photograph c-1 and c-2 again, two or three shelves per photo (D15). They have seven shelves each in one photo.
 - [ ] Matti: take the middle photo of d-2 again. It cuts off the first book on shelf 4.
@@ -41,6 +41,10 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
   - Same shelves: of 238 items, 217 were recognised as still there, 1 was taken as new, and 21 were not seen. The photo had 25 spines without a readable title. Claude saw no wrong matches.
   - As if every book had moved to another shelf: 169 were moved without asking, all correctly. 48 were asked about, with the right book first in 47.
   - The Mac's recognition is no longer needed for this (D21).
+- Matti's first real try of photographing again (2026-12-26): b-1 shelves 1 and 2 in one photo, $0.15.
+  - Matti moved three books from shelf 1 to shelf 2 and two the other way. All five moved correctly, nothing was duplicated, and the holding shelf was empty afterwards.
+  - Of the 71 books, 68 were read with the same title as in the catalogue. Two titles could not be read (*Keisarinna Wu* and *G*), and "Lietua" is misspelled in the catalogue: Claude now read "Liettua".
+  - Matti: "The books moved as they should. It was easy to use."
 - Lookup trial on b-1 (2026-12-26, 235 titles, on a copy of the catalogue):
   - Found: 206 titles (88%), about 173 in Finna and 33 in Open Library. To check: 17, of which 13 have no author on the spine. Not found: 12.
   - Claude read through the matches whose names were not identical, and found no wrong ones. Matti has not checked them.

@@ -223,18 +223,37 @@ class PageTests(CatalogueTestCase):
         self.assertContains(self.client.get('/search/?q=sarja&page=2'), 'Page 2 of 2')
 
     def test_add_and_change_bookcase(self):
-        self.post('bookcase_add', label='d-1', room_name='Corridor', shelf_count=6)
+        self.post('bookcase_add', label='d-1', new_room='Corridor', shelf_count=6)
         bookcase = Bookcase.objects.get(label='d-1')
         self.assertEqual((bookcase.room.name, bookcase.shelves.count()), ('Corridor', 6))
         self.add('A', bookcase.shelves.get(number=6))
-        edit = {'label': 'd-9', 'room_name': 'Corridor'}
+        edit = {'label': 'd-9', 'room': bookcase.room_id}
         response = self.post('bookcase_edit', bookcase.pk, shelf_count=5, **edit)
         self.assertContains(response, 'Shelf 6 has books on it')
         self.assertEqual(Bookcase.objects.get(pk=bookcase.pk).label, 'd-1')
         self.post('bookcase_edit', bookcase.pk, shelf_count=7, **edit)
         bookcase.refresh_from_db()
         self.assertEqual((bookcase.label, bookcase.shelves.count()), ('d-9', 7))
-        self.assertEqual(Room.objects.count(), 1)
+        self.assertEqual((bookcase.room.name, Room.objects.count()), ('Corridor', 1))
+
+    def test_choose_a_room(self):
+        page = reverse('bookcase_add')
+        # Nothing to choose from yet.
+        self.assertNotContains(self.client.get(page), 'name="room"')
+        self.post('bookcase_add', label='a-1', new_room='Living room', shelf_count=1)
+        living = Room.objects.get()
+        # The room of the latest bookcase is chosen already.
+        chosen = f'<option value="{living.pk}" selected>Living room</option>'
+        self.assertContains(self.client.get(page), chosen, html=True)
+        self.post('bookcase_add', label='a-2', room=living.pk, shelf_count=1)
+        self.post('bookcase_add', label='a-3', new_room='living room', shelf_count=1)
+        self.assertEqual((Room.objects.count(), living.bookcases.count()), (1, 3))
+        self.post('bookcase_add', label='c-1', room=living.pk, new_room='Corridor', shelf_count=1)
+        self.assertEqual(Bookcase.objects.get(label='c-1').room.name, 'Corridor')
+        a2 = Bookcase.objects.get(label='a-2')
+        self.assertContains(self.client.get(reverse('bookcase_edit', args=[a2.pk])), chosen, html=True)
+        self.post('bookcase_edit', a2.pk, label='a-2', room='', shelf_count=1)
+        self.assertIsNone(Bookcase.objects.get(pk=a2.pk).room)
 
     def test_bookcase_with_books_is_not_removed(self):
         copy = self.add('A', self.one)
