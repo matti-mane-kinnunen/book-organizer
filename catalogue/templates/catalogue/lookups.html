@@ -1,0 +1,50 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}Lookup{% endblock %}
+{% block content %}
+{% if running %}<meta http-equiv="refresh" content="10">{% endif %}
+<h1>Finna and Open Library</h1>
+<p>{{ found }} found{% if waiting %}, {{ waiting }} waiting{% endif %}{% if check_count %}, {{ check_count }} to check{% endif %}{% if missing %}, {{ missing|length }} not found{% endif %}{% if failed %}, {{ failed|length }} failed{% endif %}.
+{% if running %}The lookup is running, and this page updates by itself. You can also leave and come back.{% endif %}</p>
+{% if not running %}{% if new or waiting or failed %}
+<form method="post" action="{% url 'lookup_start' %}">{% csrf_token %}
+  <p>{% if new %}{{ new }} book{{ new|pluralize }} not looked up yet. {% endif %}Titles and authors are sent to Finna and Open Library, about 60 books in two minutes. It is free.</p>
+  <p><button>{% if new %}Look up{% else %}Continue{% endif %}</button></p>
+</form>{% endif %}{% endif %}
+{% if failed %}<p class="problem">{{ failed.0.error }}</p>{% endif %}
+{% if check %}
+<h2>Is it one of these?</h2>
+<p>The catalogues have something similar, but the title or the author differs from the spine, or the spine has no author. Your choice adds the categories and a missing author.</p>
+<ul class="list suggestions">
+  {% for lookup in check %}
+  <li>
+    <form method="post" action="{% url 'lookup_choose' lookup.pk %}">
+      {% csrf_token %}
+      <p><strong><a href="{{ lookup.title.get_absolute_url }}">{{ lookup.title.name }}</a></strong> {{ lookup.title.author|default:'(no author)' }}
+        <span class="dim">{% for copy in lookup.title.copies.all %}{% if copy.publisher %}{{ copy.publisher }} on the spine, {% endif %}{{ copy.place }}{% if not forloop.last %}; {% endif %}{% endfor %}</span></p>
+      <p><label><input type="checkbox" name="rename"> Also use the catalogue's title and author</label></p>
+      {% for group in lookup.suggestions %}
+      <div class="suggestion">
+        <span><a href="{{ group.url }}">{{ group.title }}</a> {{ group.author|default:'(no author)' }}
+          <span class="dim">{{ group.publishers|join:', ' }} {{ group.years|join:', ' }}</span></span>
+        <button name="choice" value="{{ group.number }}" class="quiet">This one</button>
+      </div>
+      {% endfor %}
+      <p><button name="choice" value="none" class="quiet">None of these</button></p>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% if check_count > check|length %}<p class="dim">{{ check|length }} of {{ check_count }} shown.</p>{% endif %}
+{% endif %}
+{% if missing %}
+<h2>Not found</h2>
+<p>Check the spelling. After a correction the book is looked up again.</p>
+<ul class="list">
+  {% for lookup in missing %}
+  <li><a href="{{ lookup.title.get_absolute_url }}">{{ lookup.title.name }}</a> <span>{{ lookup.title.author|default:'(no author)' }}</span>
+    <span class="action"><a href="{% url 'title_edit' lookup.title.pk %}">Correct</a>
+    <form method="post" action="{% url 'lookup_choose' lookup.pk %}">{% csrf_token %}<button name="choice" value="none" class="quiet">It is right</button></form></span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

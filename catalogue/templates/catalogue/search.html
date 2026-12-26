@@ -1,0 +1,11 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<h1>{% if query %}“{{ query }}”{% else %}Search{% endif %}</h1>
+{% if page.object_list %}
+<p>{{ page.paginator.count }} found.</p>
+{% include 'catalogue/_copies.html' %}
+{% elif query %}
+<p>No book matches all of these words. Try fewer words, or only the author.</p>
+{% endif %}
+{% endblock %}

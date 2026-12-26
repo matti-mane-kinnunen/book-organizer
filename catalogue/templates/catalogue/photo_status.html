@@ -1,0 +1,24 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}{{ photo.bookcase }}{% endblock %}
+{% block content %}
+{% if working %}<meta http-equiv="refresh" content="4">{% endif %}
+<p class="crumbs"><a href="{{ photo.bookcase.get_absolute_url }}">{{ photo.bookcase }}</a></p>
+<h1>Photo of {{ photo.bookcase }}</h1>
+<p>{% if working %}Claude is reading the shelves. It takes about half a minute each, and this page updates by itself. You can also leave and come back.{% else %}Claude's reading cost ${{ cost|floatformat:2 }}.{% endif %}</p>
+<ul class="list">
+  {% for reading in readings %}
+  <li><strong>{{ reading.shelf }}</strong>
+    {% if reading.interrupted %}<span>Interrupted, because the program was stopped.</span>
+    {% elif reading.status == 'ready' %}<span>{{ reading.items|length }} item{{ reading.items|length|pluralize }} read</span>
+    {% elif reading.status == 'failed' %}<span class="problem">{{ reading.error }}</span>
+    {% else %}<span>{{ reading.get_status_display }}</span>{% endif %}
+    <span class="action">
+      {% if reading.status == 'ready' %}<a class="button" href="{{ reading.get_absolute_url }}">Check the list</a>
+      {% elif reading.status == 'saved' %}<a href="{{ reading.shelf.get_absolute_url }}">Open the shelf</a>
+      {% elif reading.interrupted or reading.status == 'failed' %}<form method="post" action="{% url 'reading_retry' reading.pk %}">{% csrf_token %}<button class="quiet">Try again</button></form>{% endif %}
+    </span></li>
+  {% endfor %}
+</ul>
+<p><img class="preview" src="{% url 'photo_image' photo.pk %}" alt="The photo of {{ photo.bookcase }}"></p>
+<p><a class="button quiet" href="{% url 'photo_delete' photo.pk %}">Remove photo</a></p>
+{% endblock %}

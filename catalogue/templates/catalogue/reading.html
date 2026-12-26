@@ -1,0 +1,29 @@
+{% extends 'catalogue/base.html' %}
+{% load static %}
+{% block title %}{{ reading.shelf }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ reading.photo.get_absolute_url }}">Photo of {{ reading.shelf.bookcase }}</a></p>
+<h1>{{ reading.shelf }}: <span id="count">{{ forms.forms|length }}</span> items{% if to_check %}, {{ to_check }} to check{% endif %}</h1>
+<div class="viewer sticky" id="viewer" tabindex="0" aria-label="Photo of the shelf, scrolls sideways"><img src="{% url 'reading_image' reading.pk %}" alt="{{ reading.shelf }}"></div>
+<p>Correct the marked ones, compare the number of items with the photo, and save. Open any other line to correct it. A line without a title is saved as “Unknown book”.</p>
+{% if known or moved or ask %}<p class="message">Compared with the catalogue: {{ here }} still here{% if moved %}, {{ moved }} moved here{% endif %}{% if new %}, {{ new }} new{% endif %}{% if ask %}, {{ ask }} to choose{% endif %}{% if unreadable %}, {{ unreadable }} not readable{% endif %}, {{ not_seen|length }} not seen. Nothing changes before you save.</p>{% endif %}
+<form method="post" id="items-form">
+  {% csrf_token %}
+  {{ forms.management_form }}
+  {{ forms.non_form_errors }}
+  {% if not_seen %}
+  <section class="not-seen">
+    <h2>Not seen: {{ not_seen|length }}</h2>
+    <p>These were on {{ reading.shelf }}, but not in the photo. They go to the holding shelf, unless you tick the ones that are still here.{% if unreadable %} Some of them may be among the {{ unreadable }} that could not be read.{% endif %}</p>
+    <ul class="list">{% for copy, shelf, ticked in not_seen %}
+      <li><label><input type="checkbox" name="still" value="{{ copy.pk }}"{% if ticked %} checked{% endif %}> Still here</label> <span><strong>{{ copy.title.name }}</strong> {{ copy.title.author }}</span> <span class="dim">was no. {{ copy.position }}</span>{% if shelf %} <span class="tag">Also read on {{ shelf }}, not saved yet</span>{% endif %}<input type="hidden" name="shown" value="{{ copy.pk }}"></li>{% endfor %}
+    </ul>
+  </section>
+  <h2>In the photo</h2>
+  {% endif %}
+  <ol class="items" id="items">{% for form in forms %}{% include 'catalogue/_item.html' %}{% endfor %}</ol>
+  <p><button>Save on {{ reading.shelf }}</button> <button type="button" class="quiet" id="insert-first">Add an item first</button></p>
+</form>
+<template id="new-item">{% include 'catalogue/_item.html' with form=forms.empty_form %}</template>
+{% endblock %}
+{% block script %}<script src="{% static 'catalogue/reading.js' %}"></script>{% endblock %}

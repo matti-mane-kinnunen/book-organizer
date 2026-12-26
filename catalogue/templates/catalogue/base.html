@@ -1,0 +1,23 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Book organizer</title>
+  <link rel="stylesheet" href="{% static 'catalogue/style.css' %}">
+</head>
+<body>
+  <header>
+    <a class="brand" href="{% url 'home' %}">Book organizer</a>
+    <form class="search" action="{% url 'search' %}" role="search">
+      <input type="search" name="q" value="{{ query }}" placeholder="Title, author, category or ISBN" aria-label="Search for a book">
+      <button>Search</button>
+    </form>
+  </header>
+  <main>
+    {% for message in messages %}<p class="message {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block script %}{% endblock %}
+</body>
+</html>

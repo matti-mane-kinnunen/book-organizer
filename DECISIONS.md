@@ -1,0 +1,433 @@
+# Decisions
+
+What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
+
+## D21. Claude also reads shelves that are photographed again
+
+**Date:** 2026-12-26
+
+**Decision:** Claude reads every photo, also when a shelf is photographed again. This replaces the part of D3 that gave those photos to the Mac.
+
+**Why:** Matti's choice. A new photo must show both new and missing books (D19, D20). The Mac is weak at new books, and it would have shown 4 to 8 books per shelf falsely as not seen.
+
+**Alternatives considered:**
+- The Mac only, as in D3. Free and private, but new books would usually be typed in by hand, and a second reader would have to be built.
+- The Mac first, then Claude for the spines it could not match. Cheaper, but the most work. It needs single spines cut out of the photo, which has not been tested.
+
+**Consequences:**
+- About $0.09 per shelf each time: the nine saved shelves cost $0.83. Photographing 90 shelves again would cost about $8.
+- The photos, cropped to the shelf, go to Anthropic again each time.
+- Claude does not write every title the same way twice. In two readings of b-1, 161 of 238 titles were identical and 54 matched loosely, so the system must compare titles loosely.
+
+## D20. A book seen on a new shelf has moved
+
+**Date:** 2026-12-26
+
+**Decision:** When a photo shows a book that the catalogue has on another shelf, the system assumes that it has moved. The check page says where it came from, and Matti presses a button if it is a second copy.
+
+**Why:** Matti's choice. Most books have one copy. The four titles with two copies on a-1 and b-1 have both copies on the same shelf.
+
+**Alternatives considered:**
+- Ask each time. No silent mistakes, but a big reorganisation could mean 20 to 30 questions for one shelf, nearly all with the same answer.
+- Show both places until the old shelf is photographed again. The system never guesses, but "where is it?" has two answers and the book is counted twice.
+
+**Consequences:**
+- The count of the old shelf drops at once.
+- A second copy that Matti does not notice would jump between the two shelves each time they are photographed.
+- A book on the holding shelf (D19) moves to the shelf where it is seen.
+- A title that matches only roughly is not moved without asking. "Tour de France" alone fits three books.
+
+## D19. One holding shelf for missing and removed books, with reasons
+
+**Date:** 2026-12-26
+
+**Decision:** Books that are no longer on their shelf go to one holding shelf. Each is marked with why it is there: not seen in a new photo, or removed by Matti. They stay until Matti deletes them there.
+
+**Why:** Matti's idea and choice. Nothing disappears by accident, and there is one place to look for a book that has no shelf.
+
+**Alternatives considered:**
+- One shelf without reasons. The simplest, but books given away would mix with books that are only lost, and the wrong one could be deleted.
+- Missing books keep their old place, marked as not seen. That keeps the best clue to where they are, but shelf counts and answers to "where is it?" could be wrong.
+
+**Consequences:**
+- "Remove" no longer deletes a book at once. Only deleting it on the holding shelf is final.
+- Books on the holding shelf are not in any bookcase's count, but the search still finds them.
+- "Not seen" does not always mean gone, because a photo can hide a spine. Each book therefore shows its two previous places.
+
+## D18. The library class is shown as the category
+
+**Date:** 2026-12-26
+
+**Decision:** A book's category is its library class from Finna, shown with its Finnish name, such as "79.19 Pyöräily". Genres and subject words are stored and can be searched, but they are not shown.
+
+**Why:** Matti's choice between three options, with results from b-1. The class was the tidiest: 155 of the 200 found books had one, usually exactly one.
+
+**Alternatives considered:**
+- Class and genre. Genre tells memoirs from historical novels, but only 112 of 200 had one, and the names come in Finnish, Swedish and English.
+- All three. Nothing is hidden, but b-1 alone had almost 1,500 different subject words.
+
+**Consequences:**
+- Fiction is coarse. 55 books on b-1 are "84.2 Suomenkielinen kertomakirjallisuus", which mostly tells the language.
+- Books found only in Open Library have no category (33 on b-1).
+- The names come from Finto, the National Library's vocabulary service. A class with an ending, such as 62.5309, gets the name of its main class.
+- A search can find a book by a genre or subject that is not visible on its page.
+
+## D17. Categories come from Finna
+
+**Date:** 2026-12-26
+
+**Decision:** Categories come from Finna. There is no separate list of own categories.
+
+**Why:** Matti's choice. It needs no work by hand.
+
+**Alternatives considered:**
+- Matti's own categories, or both. They would fit this library better, but every book would need a choice by hand.
+
+**Consequences:**
+- Finna has three kinds: a library class (such as 84.2), genres and subject words. All three are stored. Which one is shown is decided in D18.
+- Libraries give the same book different classes. *Vastavirran ilot* has 11.9 in some records and 84.2 in others.
+- Books that Finna does not have, and magazines, maps and notebooks (D13), have no category.
+
+## D16. Matti confirms the first shelf of each photo
+
+**Date:** 2026-12-26
+
+**Decision:** For each photo, Matti picks the bookcase and confirms which shelf the photo starts from. The system suggests the shelf after the last one added. Before anything is saved, it shows the photo with a name on each shelf, such as "d-1, shelf 4".
+
+Shelves that appear in two photos (proposed by Claude together with the options, no objection from Matti):
+- Shelves that are cut off in the photo are skipped. Matti can remove or add a shelf before the photo goes to Claude.
+- If a whole shelf has already been photographed, the system asks whether to keep the old reading or replace it. It never keeps both.
+- Matti enters the number of shelves when setting up a bookcase, and the system shows which shelves are still missing.
+
+**Why:** It works the same way for a whole bookcase and for one new photo later. Matti sees the shelf names before saving, so a mistake by the shelf finder can be noticed.
+
+**Alternatives considered:**
+- Photos added in order from top to bottom, numbered by the system. Less to confirm, but one missed shelf shifts all the numbers after it. The shelf finder missed a board in one of the new photos of d-2.
+- The system recognises the same books in two photos. Nothing to pick, but the new photos of bookcase d share only cut-off shelves, so every photo would have to include an extra whole shelf.
+
+**Consequences:**
+- One confirmation for every photo, about 19 for the bookcases photographed so far.
+- A wrong suggestion is easy to accept, and it puts the books of two or three shelves in the wrong place.
+
+## D15. Tall bookcases: two or three shelves per photo
+
+**Date:** 2026-12-26
+
+**Decision:** A photo shows two or three shelves. A tall bookcase therefore needs several photos. This replaces the "one photo per bookcase" part of D5. The rest of D5 stays: the system splits each photo into shelves, and Matti confirms before anything is saved.
+
+- Use the phone's 1x lens, not 0.5x.
+- Hold the phone level with the shelves, so crouch for the lowest ones.
+- Both sides of the bookcase must be in the photo.
+- Upright and landscape photos both work.
+
+**Why:** Photos of whole tall bookcases were too weak for the lower shelves. On b-1, with seven shelves in one photo, Claude read 53% of the items on shelves 5 to 7 without doubt. On the bottom shelf of d-1 it read 10 of 33 from a 0.5x photo, and 32 of 34 from a new photo taken this way. The bottom shelf of d-2 gave 25 of 25.
+
+**Alternatives considered:**
+- One or two photos per bookcase, and closer ones of the shelves that read badly. Fewer photos at first, but Matti must go back, and a missed book can go unnoticed.
+- One photo per shelf. Probably the clearest, but 42 photos for the shelves photographed so far, instead of about 19.
+
+**Consequences:**
+- The system must know which shelves each photo shows, and handle shelves that are in two photos.
+- The evidence is two bottom shelves. The other shelves in the new photos of bookcase d have not been run.
+- One photo per shelf is still the fallback.
+
+## D14. Claude counts, and the system shows a summary
+
+**Date:** 2026-12-26
+
+**Decision:** Claude's list gives the counts. The system shows them for each bookcase: the number of books in all and on each shelf, and on which shelves there are maps, magazines or notebooks. Matti no longer counts the shelves before approving them. This replaces D12.
+
+Example: "b-1: 241 books (35, 36, 38, 36, 16, 48, 32), map on shelf 4, notebook on shelf 7".
+
+**Why:** In the test on b-1, Claude's number was right on all seven shelves, and four of Matti's seven counts were off. None of Matti's counts revealed a mistake by Claude.
+
+**Alternatives considered:**
+- Matti counts every shelf (D12). Independent of Claude, but a lot of work and less accurate in the test.
+
+**Consequences:**
+- There is no independent check for a missed book. Matti can notice one only from the photo, the list and the summary.
+- The evidence is one bookcase, and most of its shelves are easy to see.
+- Books that the photo does not show, such as those behind other books, must be added by hand.
+
+## D13. Everything to read counts
+
+**Date:** 2026-12-26
+
+**Decision:** Books, magazines, maps and notebooks all belong in the catalogue, and each is stored with its kind. Magazines, maps and notebooks are not looked up in Finna or Open Library.
+
+- One thing that can be picked up is one item, so a folder of maps is one item.
+- Books in flat piles, turned the wrong way or behind other books count.
+- Laptops, CDs, boxes and other objects do not.
+
+**Why:** The rule is easy to remember, and Claude does not have to decide what to leave out. The catalogues would hardly know magazines, maps and notebooks, so a lookup would only mark them as not found.
+
+**Alternatives considered:**
+- Books and magazines only. Less to correct by hand, but a map or notebook could not be found.
+- Books only. The fewest corrections, but magazines could not be found either.
+
+**Consequences:**
+- Most maps and notebooks need a name from Matti, because their spines rarely say what they are.
+- Claude must be told to give the kind of each item. In the trials it was not, and it took a map for a magazine.
+
+## D12. Matti counts the books on every shelf
+
+**Date:** 2026-12-26
+
+**Status:** Replaced by D14 on the same day.
+
+**Decision:** Matti gives the number of books on each shelf before the shelf can be approved. The system compares it with the number of books on Claude's list.
+
+**Why:** The system can mark a doubtful book (D11), but not a book it never saw. A count shows that something is missing or extra. This was Matti's idea.
+
+**Alternatives considered:**
+- Counting one bookcase first, and continuing only if it catches mistakes. Less work, but a missed book elsewhere would go unnoticed.
+- An optional count. As much work as Matti likes, but it catches mistakes only where a count is given.
+
+**Consequences:**
+- It is extra work on every shelf: 42 shelves in the living room and the corridor, and the rest of the library.
+- The count should be made at the shelf, so that books behind other books are noticed, and given before Claude's number is shown.
+- A matching count is not proof. A missed book and one listed twice cancel each other out.
+
+## D11. Only doubtful books are checked one by one
+
+**Date:** 2026-12-26
+
+**Decision:** Matti sees the shelf photo, the number of books and the list. Doubtful books are marked, and Matti fixes those. The rest of the shelf is approved at once.
+
+A book is marked when:
+
+- Claude was uncertain or could not read the spine
+- the author is missing
+- neither Finna nor Open Library has the title
+- the catalogue's author or title clearly differs from the spine
+
+Several possible editions are not a reason to mark a book. The edition stays open (D1). The catalogues add missing data, but never replace what was read from the spine without asking.
+
+**Why:** On the shelf Matti checked, all 32 titles marked as read were right. Checking every book would have found only one missing author, which is marked anyway.
+
+**Alternatives considered:**
+- Checking every book. Safest, but 30 to 70 books on each of 60 to 100 shelves.
+- Saving at once and checking doubtful books later. Fastest, but unchecked books get into the catalogue, and it conflicts with D5.
+
+**Consequences:**
+- A confident misreading can slip through. The evidence against that is one shelf of 35 books.
+- The system cannot mark a book it missed, so the photo and the number of books must be easy to compare.
+- The lookup must be finished before a shelf is ready to check.
+- The system stores the photo, Claude's original reading and why a book was marked.
+
+## D10. Django as the web framework
+
+**Date:** 2026-12-26
+
+**Decision:** The web page and the catalogue are built with Django.
+
+**Why:** Sign-in, database changes and a ready-made admin site are included. The admin site gives a basic way to correct, add and move books by hand (D8), and the sign-in prepares for going online (D7).
+
+**Alternatives considered:**
+- FastAPI. Lighter, and better for a phone app or a very interactive page, but editing pages and sign-in must be added or built.
+- Flask. The smallest and easiest to understand fully, but the other parts must be picked and added one by one.
+
+**Consequences:**
+- User accounts are set up properly from the start, because changing them later is awkward. This does not mean that sign-in must be used at home.
+- Confirming a shelf needs its own page, because the admin site is not made for comparing a photo with a list.
+- Claude's readings and the Finna lookups are slow, so they need a way to run in the background.
+- Hosting, encryption, backups and updates must still be arranged when the page goes online.
+
+## D9. Python and SQLite
+
+**Date:** 2026-12-26
+
+**Decision:** The system is written in Python, and the catalogue is stored in an SQLite database.
+
+**Why:** It has few moving parts. The catalogue is one file, which is easy to back up. Claude has an official Python library, and the test scripts are already in Python.
+
+**Alternatives considered:**
+- TypeScript. One language for the page and the server, and better for a very interactive page, but there is nothing to build on yet.
+- Swift. The Mac's text recognition is built in, but there is no official Claude library and fewer ready-made parts for web pages.
+- PostgreSQL. Supported by almost all hosting, but one more program to install and look after.
+
+**Consequences:**
+- The page needs some JavaScript, and the Mac's text recognition needs a small Swift program.
+- SQLite needs a server that keeps files permanently. If the hosting does not, the catalogue moves to PostgreSQL when the page goes online.
+- By default, SQLite's search does not match upper and lower case ä, ö and å, so the search must handle that.
+
+## D8. What the first version does
+
+**Date:** 2026-12-26
+
+**Decision:** The first working version can:
+
+- set up rooms, bookcases and shelves
+- turn a bookcase photo into shelves, have Claude read them, and let Matti confirm the result
+- look up missing book data in Finna and Open Library
+- correct, add, move or remove a book by hand
+- search for a book and list the books on a shelf
+- back up the catalogue
+
+Updating places from a photo of a reorganised shelf comes later, as do going online (D7), chat, and highlighting a book in the photo.
+
+**Why:** It answers "where is this book?" and gives the catalogue categories, ISBNs and years from the start where the sources have them. A lookup that finds nothing can also warn of a misread title.
+
+**Alternatives considered:**
+- Without the lookup. Usable sooner, but no categories at first, and search by author and title only.
+- With reorganised shelves too. That is the least certain part: in the test the Mac recognised only 24 to 28 of 32 known books.
+
+**Consequences:**
+- Until the later part exists, books are moved by hand after reorganising.
+- Finna needs several seconds between requests, so the lookup should run in the background.
+
+## D7. A web page at home first, online later
+
+**Date:** 2026-12-26
+
+**Decision:** Books are searched on a web page. First it runs on the Mac and is used from the Mac and the phone on the home network. When the basic functions work, it is made available online.
+
+**Why:** The page works on both devices and is the least work to build. Going online later keeps most of it, and sign-in and security do not slow down the start.
+
+**Alternatives considered:**
+- Online from the start. Works in a bookshop too, but needs sign-in, security and backups before anything can be used.
+- An iPhone app. Best for taking photos and asking at the shelf, but the most work, and little of it could be reused elsewhere.
+- Chat with Claude. Best for vague questions, but slower for "where is it?". It could be added later on top of the same catalogue.
+
+**Consequences:**
+- Until it is online, the Mac must be on and awake, and the page does not work away from home.
+- The language, database and structure should be ones that can later move to a server.
+- The Mac's text recognition (D3) runs only on a Mac, so photo reading may have to stay there when the page goes online.
+
+## D6. One entry per title, one per physical copy
+
+**Date:** 2026-12-26
+
+**Decision:** Each title is stored once. Each physical copy has its own entry, linked to the title, with its place.
+
+- Title: author, title, category, language.
+- Copy: place, and the edition details (ISBN, year, publisher) when they are known.
+
+**Why:** Two editions can be told apart, and a title or category is corrected in one place. It fits D1, because the edition can stay empty on a copy.
+
+**Alternatives considered:**
+- One full entry per physical book. Simplest, but author, title and category are repeated for each copy.
+- One entry per title with a list of places. Cannot show which edition is where.
+
+**Consequences:**
+- Most titles have only one copy (two titles of about 300 in the trial had two), so the extra structure helps in few cases.
+- A translation is a separate title, not a copy.
+- Identical copies cannot be told apart in a photo. If one moves, the system knows that a copy moved, but not which one.
+
+## D5. One photo per bookcase, split into shelves
+
+**Date:** 2026-12-26
+
+**Status:** Partly replaced by D15: a tall bookcase needs several photos. The rest still holds.
+
+**Decision:** Matti photographs a bookcase and picks which one it is. The system splits the photo into shelves and names them from the top. Matti confirms the result before anything is saved.
+
+**Why:** It needs far fewer photos and choices than photographing each shelf. In the Claude API trial, the two photos taken from further away, with about five shelves each, gave 94% of the books, against 96% in closer photos.
+
+**Alternatives considered:**
+- One photo per shelf, picking the name each time. Simplest to build and hardest to get wrong, but 60 to 100 photos and choices for the whole library.
+- Photographing shelves in a fixed order. No picking, but one skipped shelf shifts all the names after it.
+
+**Consequences:**
+- The system must find the shelves in a photo. The shelves were cropped by hand in the trial.
+- Tall bookcases need two photos, and the system must know which shelf the second one starts from.
+- If automatic splitting does not work well enough, one photo per shelf is the fallback. The rest of the design stays the same.
+
+## D4. Shelves are named by position
+
+**Date:** 2026-12-26
+
+**Decision:** A shelf is named by room, bookcase and shelf number counted from the top, for example "Living room, B3". A shelf is one board between two uprights. The topic, such as poetry, is kept as a separate note.
+
+**Why:** The name itself tells where to go, and it still fits when the books are reorganised.
+
+**Alternatives considered:**
+- Topic names, such as "Poetry 2". They survive moving a bookcase, but can become wrong when books are reorganised, and they do not tell where the shelf is.
+- Permanent numbers on stickers. The most reliable way to link photos to shelves, but every shelf needs a sticker, and a number alone does not tell where the shelf is.
+
+**Consequences:**
+- The bookcases in each room need letters. Matti named them on 2026-12-26 as location letter and part: a-1 to a-4, b-1, c-1, c-2, d-1 and d-2. A part is the section between two uprights, so a shelf is for example "b-1, shelf 3". The rest of the library is not named yet.
+- If a bookcase is moved, or a board is added or removed, some shelves need new names. The system should therefore treat the name as a label that can be changed, not as the shelf's identity.
+- The system has to be told, or work out, which shelf a photo shows.
+
+## D3. Claude reads the first catalogue, the Mac reads re-photographed shelves
+
+**Date:** 2026-12-26
+
+**Partly replaced by D21:** Claude also reads shelves that are photographed again.
+
+**Decision:** The Claude API reads every shelf once to build the first catalogue. When a shelf is reorganised and photographed again, the Mac's own text recognition reads it and matches the text against the books already in the catalogue.
+
+**Why:** The tests showed that the Mac is weak at identifying unknown books but good at finding known ones.
+
+| Test (simple scripts, Claude's own readings as the reference) | Result |
+|---|---|
+| Claude in a chat session, three new shelves | 134 of 139 books read |
+| Mac text looked up in Finna and Open Library | 79 of 136 titles right, 3 wrong |
+| Mac text matched against 325 known books, one shelf in two orders | 28 and 24 of 32 recognised, 1 wrong match, 2 of 4 moved books found, no false moves |
+
+**Alternatives considered:**
+- Mac first, then Claude for what the Mac could not read. Less than half of the books would be sent to Claude, but it needs more work before there is a catalogue, and wrong matches can go unnoticed.
+- Claude for every photo. Simplest to build, but each reorganisation costs a little and sends photos again.
+- Mac only. Free and local, but weaker reading and more manual work.
+
+**Consequences:**
+- Photos of all shelves are sent to Anthropic once, cropped to the shelves.
+- The cost should be about $6 per 3,000 books, based on a trial with eight shelves.
+- Two readers must be built and maintained, so the photo reader should be a separate part of the system.
+- The Mac misses some books that are there. A book it does not find must not be treated as gone.
+- In the same trial, automated reading identified 294 of 310 items (95%). Matti checked one shelf of 35 books: all 32 titles marked as read were right, and one of them lacked its author. Details are in [BACKLOG.md](BACKLOG.md).
+
+## D2. Look books up in Finna, then Open Library
+
+**Date:** 2026-12-26
+
+**Decision:** Book data is looked up in Finna first. If Finna lacks the book, it is looked up in Open Library. Books found in neither are added by hand.
+
+**Why:** Together the two had 157 of the 158 test titles. Open Library needs no key and usually lists the publisher seen on the spine.
+
+**Alternatives considered** (tested on the 16 titles Finna missed):
+
+| Source | Titles found | Lists the publisher on the spine |
+|---|---|---|
+| Open Library | 15 of 16 | 12 of 13 |
+| Library of Congress | 14 of 16 | 6 of 13 |
+| Google Books | Not tested, needs an API key | Not tested |
+
+**Consequences:**
+- The system needs a way to add a book by hand.
+- Open Library is edited by volunteers, so its records can contain errors and duplicates.
+- There is no backup for the books Finna lacks when Open Library is unavailable. Another source can be added later.
+- The sample was small and mostly English, so coverage of other shelves may differ.
+
+## D1. Build the catalogue from photos first
+
+**Date:** 2026-12-26
+
+**Decision:** The catalogue is built from shelf photos. An ISBN is scanned only when a book cannot be read from its spine. The exact edition is often left open.
+
+**Why:** The main need is to find a book, and that takes only the title and the shelf. In a test, most books could be identified from their spines (see below).
+
+**Alternatives considered:**
+- Scan every ISBN first. This gives the right edition, but every book has to be handled, older books have no ISBN, and photos are still needed for location.
+- Photos for everything, plus scans for selected groups where the edition matters.
+
+**Consequences:**
+- ISBN, year and publisher must be optional in the database.
+- Wrong matches can slip in unnoticed, so uncertain ones need a way to be checked.
+- Scans can be added later without redoing the photos.
+
+### The test behind D1
+
+Two photos, five shelves, 170 books, 2026-12-26. Claude read enlarged crops of each shelf in a chat session and judged its own readings. Matti has not checked them yet.
+
+| Check | Result |
+|---|---|
+| Identified from the spine | 164 of 170 books |
+| Author or title only | 4 |
+| No readable text | 2 |
+| Distinct titles found in Finna | 142 of 158 |
+| Found titles with exactly one ISBN | 38 of 142 |
+| Titles the Mac's own text recognition could find, best case | 137 of 158 |
+
+The bottom shelves were left out. Some books there have their spines facing away and cannot be read.

@@ -1,0 +1,22 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}{{ shelf }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ shelf.bookcase.get_absolute_url }}">{{ shelf.bookcase }}</a></p>
+<div class="heading">
+  <h1>{{ shelf }}</h1>
+  <nav><a class="button" href="{% url 'book_add' %}?shelf={{ shelf.pk }}">Add a book here</a> <a class="button quiet" href="{% url 'shelf_edit' shelf.pk %}">Topic</a></nav>
+</div>
+<p>{% if shelf.note %}{{ shelf.note }}. {% endif %}{{ copies|length }} item{{ copies|length|pluralize }}, from left to right.</p>
+{% if reading %}<div class="viewer" tabindex="0" aria-label="Photo of the shelf"><img src="{% url 'reading_image' reading.pk %}" alt="{{ shelf }} on {{ reading.saved|date:'j F Y' }}"></div>{% endif %}
+<table>
+  {% for copy in copies %}
+  <tr>
+    <td class="number">{{ copy.position }}</td>
+    <td><a href="{{ copy.title.get_absolute_url }}">{{ copy.title.name }}</a>{% if copy.title.kind != 'book' %} <span class="tag">{{ copy.title.get_kind_display }}</span>{% endif %}</td>
+    <td>{{ copy.title.author }}</td>
+    <td class="action"><a href="{% url 'copy_edit' copy.pk %}" aria-label="Move or edit {{ copy.title.name }}">Move</a></td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="crumbs">{% if previous %}<a href="{{ previous.get_absolute_url }}">← Shelf {{ previous.number }}</a>{% endif %} {% if next %}<a href="{{ next.get_absolute_url }}">Shelf {{ next.number }} →</a>{% endif %}</p>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}Bookcases{% endblock %}
+{% block content %}
+<div class="heading">
+  <h1>Bookcases</h1>
+  <nav><a class="button" href="{% url 'photo_add' %}">Add a photo</a> <a class="button quiet" href="{% url 'book_add' %}">Add a book</a> <a class="button quiet" href="{% url 'bookcase_add' %}">Add a bookcase</a></nav>
+</div>
+{% regroup bookcases by room as rooms %}
+{% for room in rooms %}
+<h2>{{ room.grouper|default:'No room' }}</h2>
+<ul class="list">
+  {% for bookcase in room.list %}
+  <li><a href="{{ bookcase.get_absolute_url }}"><strong>{{ bookcase }}</strong></a> <span>{{ bookcase.summary }}</span>{% if bookcase.note %} <span class="dim">{{ bookcase.note }}</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% empty %}
+<p>No bookcases yet. Start by adding one, such as b-1 with 7 shelves.</p>
+{% endfor %}
+{% if new_count or check_count %}<p class="message">{% if new_count %}{{ new_count }} book{{ new_count|pluralize }} not looked up in Finna yet. {% endif %}{% if check_count %}{{ check_count }} book{{ check_count|pluralize }} to check after the lookup. {% endif %}<a href="{% url 'lookups' %}">Open the lookup</a></p>{% endif %}
+<footer>
+  <p>{{ title_count }} title{{ title_count|pluralize }}, {{ copy_count }} cop{{ copy_count|pluralize:'y,ies' }}.
+  <a href="{% url 'holding' %}">{{ holding_count }} on the holding shelf</a>.</p>
+  <form method="post" action="{% url 'back_up' %}">{% csrf_token %}<button class="quiet">Back up now</button></form>
+</footer>
+{% endblock %}
