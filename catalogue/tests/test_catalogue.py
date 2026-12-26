@@ -214,6 +214,42 @@ class PageTests(CatalogueTestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertNotContains(response, '<b>x</b>')
 
+    def test_letters_inside_a_longer_word_come_last(self):
+        zee = self.add('Quantum Field Theory', self.one, author='A. Zee')
+        zee.title.categories.add(Category.objects.create(kind='subject', name='hiukkasfysiikka'))
+        self.add('ajatus 75', self.one, author='SFY')
+        copies = list(services.search('sfy'))
+        self.assertEqual([(c.title.name, c.inside) for c in copies],
+                         [('ajatus 75', False), ('Quantum Field Theory', True)])  # fmt: skip
+        page = self.client.get(reverse('search'), {'q': 'SFY'}).content.decode()
+        places = [page.index(text) for text in (
+            '2 found', 'ajatus 75', 'Found inside a longer word', 'Quantum', 'subject: hiukkasfysiikka',
+        )]  # fmt: skip
+        self.assertEqual(places, sorted(places))
+        # Every word must start a word for a book to be among the first.
+        self.assertEqual([c.inside for c in services.search('zee sfy')], [True])
+        self.assertEqual(services.why_found(zee.title, 'zee sfy'), ['subject: hiukkasfysiikka'])
+        self.assertEqual([c.inside for c in services.search('zee hiukkas')], [False])
+        response = self.client.get(reverse('search'), {'q': 'zee'})
+        self.assertNotContains(response, 'inside a longer word')
+
+    def test_reason_shows_the_word_as_it_is_written(self):
+        talvi = self.add('Talvisodan ”jäämiehet”', self.one, author='Aino Hartikainen')
+        for query, reasons in [
+            ('sodan', ['title: Talvisodan']),
+            ('aamie', ['title: ”jäämiehet”']),
+            ('art sodan', ['author: Hartikainen', 'title: Talvisodan']),
+        ]:
+            with self.subTest(query):
+                self.assertEqual([c.inside for c in services.search(query)], [True])
+                self.assertEqual(services.why_found(talvi.title, query), reasons)
+
+    def test_isbn_is_a_full_match(self):
+        copy = self.add('A', self.one)
+        copy.isbn = '9780306406157'
+        copy.save()
+        self.assertEqual([c.inside for c in services.search('978-0-306-40615-7')], [False])
+
     def test_long_search_has_pages(self):
         for n in range(101):
             self.add(f'Sarja {n}', self.one)

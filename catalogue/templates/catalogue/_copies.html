@@ -1,10 +1,9 @@
 <table>
-  {% for copy in page %}
+  {% for copy in copies %}
   <tr>
-    <td><a href="{{ copy.title.get_absolute_url }}">{{ copy.title.name }}</a>{% if copy.title.kind != 'book' %} <span class="tag">{{ copy.title.get_kind_display }}</span>{% endif %}</td>
+    <td><a href="{{ copy.title.get_absolute_url }}">{{ copy.title.name }}</a>{% if copy.title.kind != 'book' %} <span class="tag">{{ copy.title.get_kind_display }}</span>{% endif %}{% for reason in copy.reasons %}<br><span class="dim">{{ reason }}</span>{% endfor %}</td>
     <td>{{ copy.title.author }}</td>
     <td>{% if copy.shelf %}<a href="{{ copy.shelf.get_absolute_url }}">{{ copy.place }}</a>{% else %}<a href="{% url 'holding' %}">{{ copy.place }}</a>{% endif %}</td>
   </tr>
   {% endfor %}
 </table>
-{% include 'catalogue/_pages.html' %}

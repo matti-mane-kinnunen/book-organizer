@@ -14,7 +14,7 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 
 ## Design questions for the first version (D8)
 
-- [ ] Whether to require sign-in on the home network (D10). Without it, anyone on the network can change the catalogue. Until this is decided, the page opens only on the Mac itself, not on a phone.
+- [ ] Using the page from the phone on the home network has been put aside: Matti does not find it so useful, because the Mac must be on and awake (2026-12-26). Going online is looked at instead.
 - [ ] How to remember to copy the backups to Google Drive (D22).
 - [ ] The backup command shows a long technical error if the disk or folder it is given does not exist.
 - [ ] How slow work runs in the background (D10). For now it runs inside the web page's own program, which is the simplest way. If the program stops, unfinished shelves must be started again and may be paid for twice.
@@ -32,7 +32,14 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 ## Later, after the first version
 
 - [ ] Adding a shelf at the top or in the middle of a numbered bookcase, so that the others shift by one (D23). Needed only if books are put on top of a bookcase that had none there.
-- [ ] Going online (D7): where to host, sign-in, security, backups, and how photos are read when the Mac is not the server.
+- [ ] Using the catalogue on Matti's own MacBook at home: a search-only copy there, or the main catalogue there and the copy on this one. Decide which, and how the copy is brought over.
+- [ ] Going online (D7), put off by D24 until there are more users or services to share the cost. Looked at on 2026-12-26. Prices are without VAT where the page says so, and must be checked again before ordering.
+  - A managed service: Fly.io 1 GB in Frankfurt $7.73 and disk $0.15 per GB a month, Render 512 MB $7 and disk $0.25 per GB.
+  - An own virtual server: UpCloud from about 3 euros (not checked on its own page), Hetzner CX23 5.99 euros, not available when checked.
+  - PythonAnywhere, 10 euros: does not allow background threads, which the readings and lookups use.
+  - A small computer at home, reached through a private network such as Tailscale.
+  - Or only a search copy online, while photos are still read on the Mac.
+  - Needed in every case where photos are read online: sign-in, a replacement for the Mac's photo tool, background work that survives a restart, settings for public use, automatic backups, and a Claude API key with a spending limit.
 - [ ] Chat with Claude on top of the catalogue, for vague questions.
 - [ ] Highlighting a book in the shelf photo.
 

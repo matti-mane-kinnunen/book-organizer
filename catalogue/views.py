@@ -30,7 +30,16 @@ def home(request):
 def search(request):
     query = request.GET.get('q', '').strip()
     page = Paginator(services.search(query), 100).get_page(request.GET.get('page'))
-    return render(request, 'catalogue/search.html', {'query': query, 'page': page})
+    best, inside = [], []
+    for copy in page:
+        if copy.inside:
+            copy.reasons = services.why_found(copy.title, query)
+            inside.append(copy)
+        else:
+            best.append(copy)
+    return render(request, 'catalogue/search.html', {
+        'query': query, 'page': page, 'best': best, 'inside': inside,
+    })  # fmt: skip
 
 
 def category(request, pk):

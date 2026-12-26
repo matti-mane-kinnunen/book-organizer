@@ -3,5 +3,6 @@
 {% block content %}
 <h1>{{ category }}</h1>
 <p>{{ page.paginator.count }} book{{ page.paginator.count|pluralize }}.</p>
-{% include 'catalogue/_copies.html' %}
+{% include 'catalogue/_copies.html' with copies=page %}
+{% include 'catalogue/_pages.html' %}
 {% endblock %}

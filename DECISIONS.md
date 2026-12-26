@@ -2,6 +2,38 @@
 
 What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
 
+## D25. Matches inside a longer word come last in the search
+
+**Date:** 2026-12-26
+
+**Decision:** The search first lists the books where every searched word starts a word in the title, author or categories. Books where a searched word is found only inside a longer word come after them, under the heading "Found inside a longer word", with the reason, such as "subject: hiukkasfysiikka".
+
+**Why:** Searching for SFY also found a book on quantum field theory, because its hidden subject word contains those letters. In Finnish such matches are often useful: "sota" should still find "talvisota".
+
+**Alternatives considered:**
+- Matching only the start of a word when the search has up to three letters. A smaller change, but "ilma" would still be mixed with "maailma", and "työ" would not find "kotityö".
+- Matching only the start of a word always. The shortest lists, but "sota" would not find "talvisota", and nothing would tell that something is left out.
+
+**Consequences:**
+- Nothing disappears from the results. Short searches can still give a long second list.
+- Genres and subjects are still hidden on the book's page (D18), but the search shows one when it is the reason.
+- A book in the first list shows no reason, even if the match is a hidden subject.
+
+## D24. No paid hosting for now
+
+**Date:** 2026-12-26
+
+**Decision:** The system is not put on a paid server for now. It keeps running on a Mac at home. This puts off the online part of D7.
+
+**Why:** About 100 euros a year is too much for one user. It would make sense if Matti develops other services with more users, which could share the cost.
+
+**Alternatives considered:**
+- A managed service, an own virtual server, or a search copy online. The prices and requirements found are in the backlog.
+
+**Consequences:**
+- The catalogue cannot be searched away from home, unless a computer at home is reached through a private network.
+- Sign-in, a photo tool that works without a Mac, and automatic backups to another place are not needed yet.
+
 ## D23. The top of a bookcase is shelf 1 when it has books
 
 **Date:** 2026-12-26
