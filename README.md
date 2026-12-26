@@ -21,7 +21,7 @@ There is no sign-in yet, so the page opens only on the same computer.
 ## Reading shelves from photos
 
 1. Add a bookcase with its number of shelves, then choose "Add a photo". Two or three shelves in one photo works best.
-2. Check the frames around the shelves, and which shelf is the first one. Nothing has been sent anywhere so far.
+2. Check the frames around the shelves, and which shelf is the first one. A frame below the last shelf adds a shelf to the bookcase. Nothing has been sent anywhere so far.
 3. "Read with Claude" sends the marked shelves to Anthropic. A shelf costs about $0.09 and takes about half a minute.
 4. Check the marked books, compare the list with the photo, and save.
 

@@ -2,6 +2,37 @@
 
 What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
 
+## D23. The top of a bookcase is shelf 1 when it has books
+
+**Date:** 2026-12-26
+
+**Decision:** If there are books on top of a bookcase, the top is shelf 1 and the boards below it follow as 2, 3 and so on. If there are none, shelf 1 is the top board, as before (D4).
+
+**Why:** Matti's choice, and how A-4 was numbered. It is simple and works without building anything.
+
+**Alternatives considered:**
+- A separate name, "top". The numbers would always match the boards, but it needs building, and A-4 would have to be renumbered.
+
+**Consequences:**
+- The number of shelves in a bookcase includes the top when it has books.
+- If books are later put on top of a bookcase that is already numbered, such as b-1, every shelf number there has to shift by one. The app cannot do that yet: it adds shelves only at the bottom.
+
+## D22. Backups go to Google Drive by hand, photos stay in Google Photos
+
+**Date:** 2026-12-26
+
+**Decision:** Matti copies the catalogue's backups to Google Drive by hand. The original shelf photos stay on Matti's phone, which copies them to Google Photos. The app's backup does not include photos.
+
+**Why:** Matti's choice. Google Drive is safer than the Mac's own disk, and Gapps settings probably prevent automatic saving there.
+
+**Alternatives considered:**
+- An external disk, preferably with Time Machine. Automatic while it is connected and covers the photos too, but it needs a disk, which would probably be kept in the same home.
+- iCloud Drive. Automatic, but it is not available on this Mac now.
+
+**Consequences:**
+- The copy in Google Drive is only as new as the last time Matti made one.
+- If the Mac is lost, the catalogue can be restored, but the shelf pictures in the app are gone. They come back only by adding the photos and reading the shelves again, about $0.09 per shelf.
+
 ## D21. Claude also reads shelves that are photographed again
 
 **Date:** 2026-12-26

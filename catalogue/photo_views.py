@@ -49,7 +49,8 @@ def photo(request, pk):
             layout = json.loads(request.POST.get('layout', ''))
             first = int(request.POST.get('first', ''))
             replace = {int(number) for number in request.POST.getlist('replace')}
-            photos.start_reading(photo, layout, first, replace)
+            add = {int(number) for number in request.POST.getlist('add')}
+            photos.start_reading(photo, layout, first, replace, add)
             return redirect(photo)
         except ValueError:
             layout = photo.layout

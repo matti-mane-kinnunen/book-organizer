@@ -2,7 +2,7 @@ from django import forms
 from django.db import transaction
 
 from . import services
-from .models import Bookcase, Copy, Room, Shelf, Title
+from .models import MOST_SHELVES, Bookcase, Copy, Room, Shelf, Title
 from .text import clean_isbn, normalise
 
 
@@ -23,7 +23,7 @@ class BookcaseForm(forms.ModelForm):
         label='Or a new room', max_length=100, required=False, help_text='Leave empty to use the list.'
     )
     shelf_count = forms.IntegerField(
-        label='Number of shelves', min_value=1, max_value=30, help_text='Counted from the top.'
+        label='Number of shelves', min_value=1, max_value=MOST_SHELVES, help_text='Counted from the top.'
     )
 
     class Meta:

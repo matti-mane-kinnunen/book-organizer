@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import images, jobs, lookups, services
-from .models import Copy, Photo, ShelfReading, Title
+from .models import MOST_SHELVES, Copy, Photo, ShelfReading, Title
 
 Status = ShelfReading.Status
 UNFINISHED = [Status.WAITING, Status.READING, Status.FAILED, Status.READY]
@@ -86,23 +86,30 @@ def check_layout(layout):
 
 
 @transaction.atomic
-def start_reading(photo, layout, first, replace=()):
-    """Send the marked shelves to Claude. `replace` holds the numbers that may be read again."""
+def start_reading(photo, layout, first, replace=(), add=()):
+    """Send the marked shelves to Claude.
+
+    `replace` holds the numbers that may be read again, and `add` the numbers of new shelves
+    below the last one, which the page has shown as new.
+    """
     if photo.readings.exists():
         raise LayoutError('This photo has already been sent to Claude.')
     layout = check_layout(layout)
     states = shelf_states(photo.bookcase)
     numbers = range(first, first + len(layout['shelves']))
-    if first < 1 or numbers[-1] > len(states):
+    new = set(range(len(states) + 1, numbers[-1] + 1))
+    if first < 1 or numbers[-1] > MOST_SHELVES or not new <= set(add) & set(numbers):
         raise LayoutError(
             f'{photo.bookcase} has {len(states)} shelves, but the last one marked would be '
-            f'shelf {numbers[-1]}. Remove a shelf or change the first one.'
+            f'shelf {numbers[-1]}. Remove a frame or change the first one.'
         )
-    taken = [number for number in numbers if states[number] and number not in replace]
+    taken = [number for number in numbers if states.get(number) and number not in replace]
     if taken:
         raise LayoutError(
             f'Shelf {taken[0]} {states[taken[0]]}. Remove it here, or choose to read it again.'
         )
+    if new:
+        services.set_shelf_count(photo.bookcase, numbers[-1])
     photo.layout = layout
     photo.save()
     readings = []

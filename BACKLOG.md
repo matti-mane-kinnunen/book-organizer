@@ -15,7 +15,8 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 ## Design questions for the first version (D8)
 
 - [ ] Whether to require sign-in on the home network (D10). Without it, anyone on the network can change the catalogue. Until this is decided, the page opens only on the Mac itself, not on a phone.
-- [ ] Where backups are kept, and whether they include the photos. They are now on the same disk as the catalogue, without the photos.
+- [ ] How to remember to copy the backups to Google Drive (D22).
+- [ ] The backup command shows a long technical error if the disk or folder it is given does not exist.
 - [ ] How slow work runs in the background (D10). For now it runs inside the web page's own program, which is the simplest way. If the program stops, unfinished shelves must be started again and may be paid for twice.
 - [ ] What replaces the photo tool when the system goes online (D7). It works only on a Mac.
 - [ ] Whether to check every book on the first few shelves, to see if Claude's confident readings hold up (Claude's suggestion, D11).
@@ -24,13 +25,13 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 - [ ] When a shelf is photographed again, a title that only resembles a book of the same shelf is taken as that book without asking, unless they differ a lot (Claude's choice, D20). On b-1 that would have saved about 50 questions, and all the matches looked right to Claude.
 - [ ] What to do with an "Unknown book" when a new photo makes it readable. For now it goes to the holding shelf and the readable one is added as new. There are none in the catalogue at the moment.
 - [ ] Whether to warn that the count may be wrong when many books on a shelf are unclear (Claude's suggestion, D14).
-- [ ] What to call the top of a bookcase when books are kept there, as on a-3 and a-4.
 - [ ] How to handle books whose spines are not visible.
 - [ ] Whether to try one bookcase from start to finish before photographing the whole library (Claude's suggestion).
 - [ ] Whether shelf photos belong in the GitHub repository. `photos/` is not committed at the moment.
 
 ## Later, after the first version
 
+- [ ] Adding a shelf at the top or in the middle of a numbered bookcase, so that the others shift by one (D23). Needed only if books are put on top of a bookcase that had none there.
 - [ ] Going online (D7): where to host, sign-in, security, backups, and how photos are read when the Mac is not the server.
 - [ ] Chat with Claude on top of the catalogue, for vague questions.
 - [ ] Highlighting a book in the shelf photo.

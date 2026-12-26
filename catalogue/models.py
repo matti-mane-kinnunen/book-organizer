@@ -8,6 +8,10 @@ from django.urls import reverse
 from .text import normalise
 
 
+# In one bookcase.
+MOST_SHELVES = 30
+
+
 class Room(models.Model):
     name = models.CharField(max_length=100, unique=True)
 
