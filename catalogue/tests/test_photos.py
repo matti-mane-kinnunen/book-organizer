@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest import mock, skipUnless
 
 import anthropic
+from anthropic.lib.credentials import WorkloadIdentityError
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -114,8 +115,12 @@ class ClaudeTests(SimpleTestCase):
         for error, text in [
             (anthropic.APIConnectionError(request=request), 'No connection'),
             (anthropic.AuthenticationError('x', response=mock.Mock(status_code=401), body=None),
-             'Not signed in'),
-            (TypeError('no sign-in'), 'could not be sent'),
+             'ant auth login'),
+            (WorkloadIdentityError('refresh failed', status_code=400), 'ant auth login'),
+            (WorkloadIdentityError('no refresh token'), 'ant auth login'),
+            (WorkloadIdentityError('refresh failed', status_code=503), 'did not answer'),
+            (TypeError('"Could not resolve authentication method."'), 'ant auth login'),
+            (TypeError('something else'), 'could not be sent'),
         ]:  # fmt: skip
             with self.subTest(text), mock.patch('anthropic.Anthropic') as client:
                 client.return_value.beta.messages.create.side_effect = error
