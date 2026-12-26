@@ -1,0 +1,1 @@
+{% with places=copy.previous_places %}{% if places %}<span class="dim">Before: {% for move in places %}{% if move.shelf %}<a href="{{ move.shelf.get_absolute_url }}">{{ move }}</a>{% else %}{{ move }}{% endif %} (until {{ move.left|date:'j M Y' }}){% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% endwith %}

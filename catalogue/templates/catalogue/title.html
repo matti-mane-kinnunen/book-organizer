@@ -1,0 +1,28 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}{{ title.name }}{% endblock %}
+{% block content %}
+<div class="heading">
+  <div><h1>{{ title.name }}</h1><p>{{ title.author|default:'No author' }}</p></div>
+  <nav><a class="button quiet" href="{% url 'title_edit' title.pk %}">Edit</a></nav>
+</div>
+<dl>
+  <dt>Kind</dt><dd>{{ title.get_kind_display }}</dd>
+  <dt>Language</dt><dd>{{ title.language|default:'Not known' }}</dd>
+  {% if classes %}<dt>Category</dt><dd>{% for category in classes %}<a href="{{ category.get_absolute_url }}">{{ category }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+  {% if title.kind == 'book' %}<dt>Looked up</dt><dd>{% if not lookup %}Not yet{% elif lookup.status == 'found' %}<a href="{{ lookup.records.0.url }}">{% if lookup.records.0.source == 'finna' %}Finna{% else %}Open Library{% endif %}</a>, {{ lookup.records|length }} record{{ lookup.records|length|pluralize }}{% elif lookup.status == 'check' %}<a href="{% url 'lookups' %}">Suggestions to check</a>{% else %}{{ lookup.get_status_display }}{% if lookup.error %}: {{ lookup.error }}{% endif %}{% endif %}</dd>{% endif %}
+</dl>
+{% if title.kind == 'book' and lookup.status != 'waiting' %}<form method="post" action="{% url 'lookup_again' title.pk %}">{% csrf_token %}<button class="quiet">{% if lookup %}Look up again{% else %}Look up{% endif %}</button></form>{% endif %}
+<h2>Cop{{ copies|length|pluralize:'y,ies' }}</h2>
+<ul class="list">
+  {% for copy in copies %}
+  <li>
+    {% if copy.shelf %}<a href="{{ copy.shelf.get_absolute_url }}"><strong>{{ copy.place }}</strong></a>{% else %}<strong>{{ copy.place }}</strong>{% if copy.away %} <span class="tag">{{ copy.get_away_display }}</span>{% endif %}{% endif %}
+    <span>{% if copy.publisher or copy.year or copy.isbn %}{{ copy.publisher }} {{ copy.year|default:'' }}{% if copy.isbn %} ISBN {{ copy.isbn }}{% endif %}{% else %}Edition not known{% endif %}</span>
+    {% if copy.note %}<span class="dim">{{ copy.note }}</span>{% endif %}
+    {% include 'catalogue/_previous.html' %}
+    <span class="action"><a href="{% url 'copy_edit' copy.pk %}">Move or edit</a> {% if copy.shelf %}<a href="{% url 'copy_remove' copy.pk %}">Remove</a>{% else %}<a href="{% url 'copy_delete' copy.pk %}">Delete</a>{% endif %}</span>
+  </li>
+  {% endfor %}
+</ul>
+<p><a class="button quiet" href="{% url 'copy_add' title.pk %}">Add another copy</a></p>
+{% endblock %}

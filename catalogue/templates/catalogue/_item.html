@@ -1,0 +1,43 @@
+{% with line=form.line %}
+<li class="item{% if form.reasons %} marked{% endif %}">
+  <details{% if form.reasons or not line %} open{% endif %}>
+    <summary><span class="number"></span> <span class="name">{% if line.copy %}{{ line.copy.title.name }}{% elif line.settled %}{{ line.title.name }}{% else %}{{ form.name.value|default:'' }}{% endif %}</span> <span class="dim author">{% if line.copy %}{{ line.copy.title.author }}{% elif line.settled %}{{ line.title.author }}{% else %}{{ form.author.value|default:'' }}{% endif %}</span>
+      {% if line.kind == 'moved' %}<span class="tag moved">{% if line.copy.shelf %}Moved from {{ line.copy.shelf }}{% else %}From the holding shelf{% endif %}</span>{% elif line.kind == 'new' and line.title %}<span class="tag moved">Another copy</span>{% elif line.kind == 'new' and known %}<span class="tag moved">New</span>{% endif %}
+      {% for reason in form.reasons %}<span class="tag warn">{{ reason }}</span> {% endfor %}</summary>
+    <div class="fields">
+      {{ form.non_field_errors }}
+      {% if line.copy %}
+      <fieldset>
+        <legend>{% if form.name.value %}Read as “{% if form.author.value %}{{ form.author.value }}: {% endif %}{{ form.name.value }}”{% else %}Not readable this time either{% endif %}</legend>
+        <label><input type="radio" name="{{ form.match.html_name }}" value="copy-{{ line.copy.pk }}" data-name="{{ line.copy.title.name }}" data-author="{{ line.copy.title.author }}" checked> {% if line.kind == 'here' %}{{ line.copy }}, already on this shelf{% elif line.copy.shelf %}{{ line.copy }}, moved here from {{ line.copy.place }}{% else %}{{ line.copy }}, from the holding shelf{% endif %}</label>
+        {% if line.kind == 'moved' %}<label><input type="radio" name="{{ form.match.html_name }}" value="title-{{ line.copy.title_id }}" data-name="{{ line.copy.title.name }}" data-author="{{ line.copy.title.author }}"> A second copy. The other one stays where it is</label>{% endif %}
+        <label><input type="radio" name="{{ form.match.html_name }}" value="new"> Another book</label>
+      </fieldset>
+      {% elif line.kind == 'ask' %}
+      <fieldset>
+        <legend>Read as “{% if form.author.value %}{{ form.author.value }}: {% endif %}{{ form.name.value }}”</legend>
+        {% for copy in line.candidates %}<label><input type="radio" name="{{ form.match.html_name }}" value="copy-{{ copy.pk }}" data-name="{{ copy.title.name }}" data-author="{{ copy.title.author }}"> {{ copy }}, moved here from {% if copy.shelf %}{{ copy.place }}{% else %}the holding shelf{% endif %}</label>{% endfor %}
+        <label><input type="radio" name="{{ form.match.html_name }}" value="new"> Another book, not in the catalogue yet</label>
+      </fieldset>
+      {% elif line.kind == 'unreadable' and line.candidates %}
+      <div class="wide"><label for="{{ form.match.id_for_label }}">Which book is this?</label>
+        <select name="{{ form.match.html_name }}" id="{{ form.match.id_for_label }}">
+          <option value="new">Unknown, or write the title below</option>
+          {% for copy in line.candidates %}<option value="copy-{{ copy.pk }}" data-name="{{ copy.title.name }}" data-author="{{ copy.title.author }}">{{ copy }}</option>{% endfor %}
+        </select></div>
+      {% elif line.settled %}
+      <fieldset>
+        <legend>In the catalogue</legend>
+        <label><input type="radio" name="{{ form.match.html_name }}" value="title-{{ line.title.pk }}" data-name="{{ line.title.name }}" data-author="{{ line.title.author }}" checked> A second copy of {{ line.title }}</label>
+        <label><input type="radio" name="{{ form.match.html_name }}" value="new"> Another book</label>
+      </fieldset>
+      {% elif line %}<input type="hidden" name="{{ form.match.html_name }}" value="new">{% endif %}
+      {% for field in form.visible_fields %}{% if field.name != 'ORDER' and field.name != 'DELETE' and field.name != 'match' %}<div class="text">{{ field.label_tag }}{{ field.errors }}{{ field }}</div>{% endif %}{% endfor %}
+      {{ form.source }}{{ form.offered }}
+      <input type="hidden" name="{{ form.ORDER.html_name }}" value="{{ form.ORDER.value|default:'' }}" class="order">
+      <input type="checkbox" name="{{ form.DELETE.html_name }}" class="delete" hidden>
+      <p><button type="button" class="quiet insert">Add an item after this</button> <button type="button" class="quiet remove">Not on the shelf</button></p>
+    </div>
+  </details>
+</li>
+{% endwith %}

@@ -1,0 +1,7 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}{{ button|default:'Remove' }}{% endblock %}
+{% block content %}
+<h1>{{ question }}</h1>
+{% if detail %}<p>{{ detail }}</p>{% endif %}
+<form method="post">{% csrf_token %}<button class="danger">{{ button|default:'Remove' }}</button> <a class="button quiet" href="{{ back.get_absolute_url }}">Cancel</a></form>
+{% endblock %}

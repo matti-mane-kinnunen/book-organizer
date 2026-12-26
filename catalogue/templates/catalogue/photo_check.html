@@ -1,0 +1,27 @@
+{% extends 'catalogue/base.html' %}
+{% load static %}
+{% block title %}Check the shelves{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ photo.bookcase.get_absolute_url }}">{{ photo.bookcase }}</a></p>
+<h1>Check the shelves</h1>
+<p>Drag the lines so that every book is inside its frame. Remove shelves that are cut off or have no books.</p>
+<div class="check">
+  <div class="stage" id="stage"><img src="{% url 'photo_image' photo.pk %}" alt="The photo of {{ photo.bookcase }}"></div>
+  <form method="post" id="layout-form">
+    {% csrf_token %}
+    <input type="hidden" name="layout">
+    <p><label for="first">The top frame is</label>
+      <select name="first" id="first">
+        {% for number, state in states.items %}<option value="{{ number }}"{% if number == first %} selected{% endif %}>shelf {{ number }}{% if state %} ({{ state }}){% endif %}</option>{% endfor %}
+      </select></p>
+    <ul class="list" id="shelves"></ul>
+    <p><button type="button" class="quiet" id="add">Add a frame</button></p>
+    <p id="cost" class="dim" role="status"></p>
+    <p><button id="send">Read with Claude</button> <a class="button quiet" href="{% url 'photo_delete' photo.pk %}">Remove photo</a></p>
+    <p class="dim">The marked parts of the photo are sent to Anthropic, which keeps them for up to 30 days.</p>
+    <noscript><p class="message error">This page needs JavaScript.</p></noscript>
+  </form>
+</div>
+{{ data|json_script:'check-data' }}
+{% endblock %}
+{% block script %}<script src="{% static 'catalogue/check.js' %}"></script>{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}{{ bookcase }}{% endblock %}
+{% block content %}
+<div class="heading">
+  <h1>{{ bookcase }}</h1>
+  <nav><a class="button" href="{% url 'photo_add' %}?bookcase={{ bookcase.pk }}">Add a photo</a> <a class="button quiet" href="{% url 'bookcase_edit' bookcase.pk %}">Edit</a> <a class="button quiet" href="{% url 'bookcase_delete' bookcase.pk %}">Remove</a></nav>
+</div>
+<p>{% if bookcase.room %}{{ bookcase.room }}. {% endif %}{{ summary }}.{% if bookcase.note %} {{ bookcase.note }}{% endif %}</p>
+<ul class="list">
+  {% for shelf in shelves %}
+  <li><a href="{{ shelf.get_absolute_url }}"><strong>Shelf {{ shelf.number }}</strong></a>
+    {% if shelf.item_count %}<span>{{ shelf.item_count }} item{{ shelf.item_count|pluralize }}</span>{% else %}<span class="dim">Nothing yet</span>{% endif %}
+    {% if shelf.note %}<span class="dim">{{ shelf.note }}</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% if photos %}
+<h2>Photos</h2>
+<ul class="list">
+  {% for photo in photos %}
+  <li><a href="{{ photo.get_absolute_url }}">{{ photo.file_name }}</a>
+    {% for reading in photo.readings.all %}<span>Shelf {{ reading.shelf.number }}: {{ reading.get_status_display|lower }}</span>{% empty %}<span class="dim">Not sent to Claude yet</span>{% endfor %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

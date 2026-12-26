@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Book organizer: the catalogue, backups and the secret key stay on this computer
+/data/
+.DS_Store

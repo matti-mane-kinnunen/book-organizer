@@ -1,0 +1,21 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}Holding shelf{% endblock %}
+{% block content %}
+<h1>Holding shelf</h1>
+<p>Books that were not seen in a new photo of their shelf, and books you have removed. They stay here until you delete them. A book that is seen on another shelf moves there when that shelf is saved.</p>
+{% if page.object_list %}
+<ul class="list">
+  {% for copy in page %}
+  <li>
+    <a href="{{ copy.title.get_absolute_url }}"><strong>{{ copy.title.name }}</strong></a>
+    {% if copy.title.author %}<span>{{ copy.title.author }}</span>{% endif %}
+    <span class="tag">{{ copy.get_away_display|default:'No place yet' }}</span>
+    {% if copy.note %}<span class="dim">{{ copy.note }}</span>{% endif %}
+    {% include 'catalogue/_previous.html' %}
+    <span class="action"><a href="{% url 'copy_edit' copy.pk %}" aria-label="Put {{ copy.title.name }} on a shelf">Put on a shelf</a> <a href="{% url 'copy_delete' copy.pk %}" aria-label="Delete {{ copy.title.name }}">Delete</a></span>
+  </li>
+  {% endfor %}
+</ul>
+{% include 'catalogue/_pages.html' %}
+{% else %}<p>The holding shelf is empty.</p>{% endif %}
+{% endblock %}

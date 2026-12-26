@@ -1,0 +1,35 @@
+from django.urls import path
+
+from . import lookup_views, photo_views, views
+
+urlpatterns = [
+    path('', views.home, name='home'),
+    path('search/', views.search, name='search'),
+    path('categories/<int:pk>/', views.category, name='category'),
+    path('holding/', views.holding, name='holding'),
+    path('backup/', views.back_up, name='back_up'),
+    path('bookcases/add/', views.bookcase_edit, name='bookcase_add'),
+    path('bookcases/<int:pk>/', views.bookcase, name='bookcase'),
+    path('bookcases/<int:pk>/edit/', views.bookcase_edit, name='bookcase_edit'),
+    path('bookcases/<int:pk>/remove/', views.bookcase_delete, name='bookcase_delete'),
+    path('shelves/<int:pk>/', views.shelf, name='shelf'),
+    path('shelves/<int:pk>/edit/', views.shelf_edit, name='shelf_edit'),
+    path('photos/add/', photo_views.photo_add, name='photo_add'),
+    path('photos/<int:pk>/', photo_views.photo, name='photo'),
+    path('photos/<int:pk>/image/', photo_views.photo_image, name='photo_image'),
+    path('photos/<int:pk>/remove/', photo_views.photo_delete, name='photo_delete'),
+    path('readings/<int:pk>/', photo_views.reading, name='reading'),
+    path('readings/<int:pk>/image/', photo_views.reading_image, name='reading_image'),
+    path('readings/<int:pk>/retry/', photo_views.reading_retry, name='reading_retry'),
+    path('lookups/', lookup_views.lookup_list, name='lookups'),
+    path('lookups/start/', lookup_views.lookup_start, name='lookup_start'),
+    path('lookups/<int:pk>/choose/', lookup_views.lookup_choose, name='lookup_choose'),
+    path('titles/<int:title_pk>/look-up/', lookup_views.lookup_again, name='lookup_again'),
+    path('books/add/', views.book_add, name='book_add'),
+    path('titles/<int:pk>/', views.title, name='title'),
+    path('titles/<int:pk>/edit/', views.title_edit, name='title_edit'),
+    path('titles/<int:title_pk>/copies/add/', views.copy_add, name='copy_add'),
+    path('copies/<int:pk>/edit/', views.copy_edit, name='copy_edit'),
+    path('copies/<int:pk>/remove/', views.copy_remove, name='copy_remove'),
+    path('copies/<int:pk>/delete/', views.copy_delete, name='copy_delete'),
+]
