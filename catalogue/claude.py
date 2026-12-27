@@ -32,6 +32,8 @@ def _list_of(fields):
 SCHEMA = _list_of({'books': {'type': 'array', 'items': _list_of(FIELDS)}})
 
 
+# Seconds. A shelf has taken less than one minute.
+TIMEOUT = 300
 SIGN_IN = (
     'You are not signed in to Claude, or the sign-in has ended. Write "ant auth login" in the '
     'terminal and sign in. Then press "Try again" here.'
@@ -39,7 +41,14 @@ SIGN_IN = (
 
 
 class ReadingError(Exception):
-    """The shelf was not read. The text can be shown to the user."""
+    """The shelf was not read. The text can be shown to the user.
+
+    An answer that cannot be used is paid for too, so its tokens are kept.
+    """
+
+    def __init__(self, text, input_tokens=0, output_tokens=0):
+        super().__init__(text)
+        self.input_tokens, self.output_tokens = input_tokens, output_tokens
 
 
 @dataclass
@@ -53,7 +62,11 @@ class Answer:
 def read_shelf(pieces):
     """Send the pieces of one shelf, from left to right, and return the list. This costs money."""
     try:
-        response = anthropic.Anthropic(timeout=300).beta.messages.create(**build_request(pieces))
+        response = _send(build_request(pieces))
+    except anthropic.APITimeoutError:
+        raise ReadingError(
+            f'Claude did not answer in {TIMEOUT // 60} minutes. The shelf may have been charged anyway.'
+        ) from None
     except anthropic.APIConnectionError:
         raise ReadingError('No connection to Claude. Check the internet connection.') from None
     except (anthropic.AuthenticationError, anthropic.CredentialsError):
@@ -65,6 +78,8 @@ def read_shelf(pieces):
         raise ReadingError(SIGN_IN) from None
     except anthropic.RateLimitError:
         raise ReadingError('Claude is getting too many requests. Try again in a minute.') from None
+    except anthropic.InternalServerError as error:
+        raise ReadingError('Claude is busy or does not work right now. Try again in a minute.') from error
     except anthropic.APIStatusError as error:
         raise ReadingError(f'Claude answered with an error: {error.message}'[:500]) from error
     except (anthropic.AnthropicError, TypeError) as error:
@@ -73,6 +88,16 @@ def read_shelf(pieces):
             raise ReadingError(SIGN_IN) from None
         raise ReadingError(f'The request could not be sent: {error}'[:500]) from error
     return parse(response)
+
+
+def _send(request):
+    """Send the request once. The library would repeat it, and each one may be paid for (D35)."""
+    client = anthropic.Anthropic(timeout=TIMEOUT, max_retries=0)
+    try:
+        return client.beta.messages.create(**request)
+    except anthropic.AuthenticationError:
+        # An old sign-in is renewed after it has been rejected. A rejected request costs nothing.
+        return client.beta.messages.create(**request)
 
 
 def build_request(pieces):
@@ -106,12 +131,14 @@ def parse(response):
         'max_tokens': 'The list was too long and was cut off.',
         'refusal': 'Claude declined to read this photo.',
     }
+    usage = response.usage
+    tokens = usage.input_tokens, usage.output_tokens
+    unusable = 'Claude did not return a usable list.'
     if response.stop_reason != 'end_turn':
-        raise ReadingError(problems.get(response.stop_reason, 'Claude did not return a usable list.'))
+        raise ReadingError(problems.get(response.stop_reason, unusable), *tokens)
     texts = [block.text for block in response.content if block.type == 'text']
     try:
         items = json.loads(texts[-1])['books']
     except (IndexError, KeyError, ValueError):
-        raise ReadingError('Claude did not return a usable list.') from None
-    usage = response.usage
-    return Answer(items, response.model, usage.input_tokens, usage.output_tokens)
+        raise ReadingError(unusable, *tokens) from None
+    return Answer(items, response.model, *tokens)

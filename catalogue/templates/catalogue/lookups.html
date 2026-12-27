@@ -11,10 +11,19 @@
   <p>{% if new %}{{ new }} book{{ new|pluralize }} not looked up yet. {% endif %}Titles and authors are sent to Finna and Open Library, about 60 books in two minutes. It is free.</p>
   <p><button>{% if new %}Look up{% else %}Continue{% endif %}</button></p>
 </form>{% endif %}{% endif %}
-{% if failed %}<p class="problem">{{ failed.0.error }}</p>{% endif %}
+{% if failed %}
+<h2>Failed</h2>
+<p>The button above tries these again.</p>
+<ul class="list">
+  {% for lookup in failed %}
+  <li><a href="{{ lookup.title.get_absolute_url }}">{{ lookup.title.name }}</a> <span>{{ lookup.title.author|author_links|default:'(no author)' }}</span>
+    <span class="problem">{{ lookup.error }}</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% if check %}
 <h2>Is it one of these?</h2>
-<p>The catalogues have something similar, but the title or the author differs from the spine, or the spine has no author. Your choice adds the categories and a missing author.</p>
+<p>The catalogues have something similar, but the title or the author differs from the spine, or the spine has no author. Your choice adds the categories and a missing author. If you already have the book as another entry, this one becomes another copy of it.</p>
 <ul class="list suggestions">
   {% for lookup in check %}
   <li>
@@ -44,7 +53,7 @@
   {% for lookup in missing %}
   <li><a href="{{ lookup.title.get_absolute_url }}">{{ lookup.title.name }}</a> <span>{{ lookup.title.author|author_links|default:'(no author)' }}</span>
     <span class="action"><a href="{% url 'title_edit' lookup.title.pk %}">Correct</a>
-    <form method="post" action="{% url 'lookup_choose' lookup.pk %}">{% csrf_token %}<button name="choice" value="none" class="quiet">It is right</button></form></span></li>
+    <form method="post" action="{% url 'lookup_choose' lookup.pk %}">{% csrf_token %}<button name="choice" value="right" class="quiet">It is right</button></form></span></li>
   {% endfor %}
 </ul>
 {% endif %}

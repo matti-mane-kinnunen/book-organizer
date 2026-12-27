@@ -18,6 +18,8 @@ Status = Lookup.Status
 Kind = Category.Kind
 
 SUGGESTIONS = 6
+ODD_RECORD = 'The library data of this book could not be understood. The details are in the log.'
+GONE = 'This has changed after you opened the page, so nothing was saved. Look at the book again.'
 SOURCES = {'finna': 'Finna', 'openlibrary': 'Open Library'}
 _lock = threading.Lock()
 _running = False
@@ -83,29 +85,52 @@ def _work():
 
 def work_once():
     """Look up the next few books. Return False if the sources do not work."""
-    batch = list(
-        Lookup.objects.filter(status=Status.WAITING)
-        .select_related('title')
-        .order_by('pk')[: sources.FINNA_BATCH]
-    )
-    books = {lookup.pk: (lookup.title.name, lookup.title.author) for lookup in batch}
+    batch = list(_waiting()[: sources.FINNA_BATCH])
     try:
-        found = _search_finna(list(books.values()))
-        for lookup in batch:
-            name, author = books[lookup.pk]
-            same, maybe = sort_records(name, author, found[name, author])
-            if not same:
-                time.sleep(sources.OPEN_LIBRARY_PAUSE)
-                more = sources.search_open_library(name, author)
-                same, others = sort_records(name, author, more)
-                maybe += others
-            _store(lookup, books[lookup.pk], same, maybe)
+        _look_up(batch)
     except sources.SourceError as error:
-        Lookup.objects.filter(pk__in=books, status=Status.WAITING).update(
-            status=Status.FAILED, error=str(error)
-        )
+        _fail(batch, str(error))
         return False
     return True
+
+
+def _waiting():
+    return Lookup.objects.filter(status=Status.WAITING).select_related('title').order_by('pk')
+
+
+def _fail(batch, error):
+    pks = [lookup.pk for lookup in batch]
+    _waiting().filter(pk__in=pks).update(status=Status.FAILED, error=error)
+
+
+def _look_up(batch):
+    """Look up these books. If one of them stops the program, only that one is left out (D34)."""
+    try:
+        _ask_sources(batch)
+    except sources.SourceError:
+        raise
+    except Exception:
+        if len(batch) == 1:
+            log.exception('Looking up %s failed', batch[0].title)
+            _fail(batch, ODD_RECORD)
+            return
+        # The ones that were ready before the odd one are not waiting any more.
+        for lookup in _waiting().filter(pk__in=[lookup.pk for lookup in batch]):
+            _look_up([lookup])
+
+
+def _ask_sources(batch):
+    books = {lookup.pk: (lookup.title.name, lookup.title.author) for lookup in batch}
+    found = _search_finna(list(books.values()))
+    for lookup in batch:
+        name, author = books[lookup.pk]
+        same, maybe = sort_records(name, author, found[name, author])
+        if not same:
+            time.sleep(sources.OPEN_LIBRARY_PAUSE)
+            more = sources.search_open_library(name, author)
+            same, others = sort_records(name, author, more)
+            maybe += others
+        _store(lookup, books[lookup.pk], same, maybe)
 
 
 def _search_finna(books):
@@ -316,25 +341,49 @@ def suggestions(lookup):
 
 
 def accept(lookup, number, rename=False):
-    """Matti chose a suggestion. With `rename`, the title and author come from the catalogue."""
+    """Matti chose a suggestion. With `rename`, the title and author come from the catalogue.
+
+    Return the title, which is another one if the catalogue already had the book (D36).
+    """
     group = next((g for g in suggestions(lookup) if g['number'] == number), None)
     if not group or lookup.status != Status.CHECK:
-        raise ValueError('This suggestion is no longer there. Look the book up again.')
+        raise ValueError(GONE)
     learn_class_names(group['records'])
-    _save_choice(lookup, group, rename)
+    return _save_choice(lookup, group, rename)
 
 
 @transaction.atomic
-def _save_choice(lookup, group, rename):
+def _save_choice(seen, group, rename):
+    # Learning the class names can take a while, so the book may have changed.
+    lookup = Lookup.objects.select_related('title').filter(pk=seen.pk, status=Status.CHECK).first()
+    if not lookup or lookup.records != seen.records:
+        raise ValueError(GONE)
     title = lookup.title
+    on_spine = normalise(title.name)
     if rename:
-        name, author = _tidy(group['title']), group['author'] or title.author
-        if services.find_same_title(title.kind, author, name, title.language, exclude=title):
-            raise ValueError(f'The catalogue already has {name} as another entry.')
-        title.name, title.author = name, author
+        title.name, title.author = _tidy(group['title']), group['author'] or title.author
     lookup.status, lookup.records = Status.FOUND, group['records']
     lookup.save()
     fill_in(lookup)
+    same = services.find_same_title(
+        title.kind, title.author, title.name, title.language, exclude=title
+    )
+    if not same:
+        return title
+    if normalise(title.name) != on_spine:
+        # The volumes of a set can all have the same title in Finna.
+        raise ValueError(
+            f'You already have {same} as another entry, so nothing was saved. '
+            'Without the tick, this book keeps the title on its spine.'
+        )
+    services.join(title, same)
+    known = Lookup.objects.filter(title=same).first()
+    if known and known.status in (Status.CHECK, Status.MISSING, Status.FAILED):
+        # The choice tells what that one is, too.
+        known.status, known.records, known.error = Status.FOUND, group['records'], ''
+        known.save()
+        fill_in(known)
+    return same
 
 
 def _tidy(title):
@@ -342,10 +391,14 @@ def _tidy(title):
     return title.replace(' : ', ': ').replace(' / ', ': ')[:500]
 
 
-def leave(lookup):
-    """None of the suggestions is this book. It is not asked again."""
-    lookup.status, lookup.records = Status.LEFT, []
-    lookup.save()
+def leave(lookup, seen):
+    """Leave the book as it is and do not ask again.
+
+    `seen` is the status on the page. If the book has been found since then, that is kept.
+    """
+    same = Lookup.objects.filter(pk=lookup.pk, status=seen)
+    if not same.update(status=Status.LEFT, records=[]):
+        raise ValueError(GONE)
 
 
 COMMON_WORDS = {'books', 'press', 'kustannus', 'publishing', 'oy', 'and', 'ja'}

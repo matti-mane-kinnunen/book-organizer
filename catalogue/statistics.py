@@ -13,7 +13,7 @@ from . import authors as author_countries
 from .library_classes import NAMES
 from .lookups import PUBLISHER_MARKS, publisher_words
 from .models import Author, Copy, Lookup, Title
-from .text import normalise, split_authors
+from .text import author_names, normalise
 
 Status = Lookup.Status
 # An author or a publisher with more books than this is on the list.
@@ -213,10 +213,9 @@ def _authors(books):
     """Every author with the number of books, as [('Paul Auster', 17), ...]."""
     spellings = defaultdict(Counter)
     for book in books:
-        names = {normalise(name): name for name, _ in split_authors(book.title.author)}
+        names = {normalise(name): name for name in author_names(book.title.author)}
         for key, name in names.items():
-            if key:
-                spellings[key][name] += 1
+            spellings[key][name] += 1
     # A book cover can have the name in capitals, so another spelling is better if there is one.
     found = [
         (max(names, key=lambda name: (not name.isupper(), names[name])), names.total())

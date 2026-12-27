@@ -313,6 +313,29 @@ class LookupTests(LookupTestCase):
         self.client.post(reverse('lookup_start'))
         self.assertEqual(Lookup.objects.filter(status=Status.WAITING).count(), 5)
 
+    def test_an_odd_record_leaves_out_only_its_own_book(self):
+        titles = [Title.objects.create(name=name, author='Bee') for name in 'ABCDE']
+
+        def answer(books):
+            records = [record(name, 'Bee') for name, _ in books]
+            for odd in records:
+                if odd['titles'] == ['C']:
+                    del odd['classes']
+            return records
+
+        self.finna.side_effect = answer
+        lookups.request(titles)
+        with self.assertLogs('catalogue.lookups', 'ERROR') as logged:
+            self.assertTrue(lookups.work_once())
+        self.assertEqual(len(logged.output), 1)
+        self.assertTrue(lookups.work_once())
+        found = dict(Lookup.objects.values_list('title__name', 'status'))
+        self.assertEqual(found, dict.fromkeys('ABDE', Status.FOUND) | {'C': Status.FAILED})
+        page = self.client.get(reverse('lookups'))
+        self.assertContains(page, '1 failed')
+        self.assertContains(page, titles[2].get_absolute_url())
+        self.assertContains(page, 'could not be understood')
+
     def test_book_changed_during_the_lookup(self):
         title = Title.objects.create(name='A', author='B')
         lookups.request([title])
@@ -352,7 +375,7 @@ class LookupPageTests(LookupTestCase):
         self.assertEqual((self.title.name, self.title.author), ('Kotiruoka', 'Kaisa Isotalo'))
         self.assertEqual(self.title.categories.get().name, 'keittokirjat')
         # The form of an old page cannot change the choice.
-        self.assertContains(self.client.post(self.page, {'choice': 0}, follow=True), 'no longer there')
+        self.assertContains(self.client.post(self.page, {'choice': 0}, follow=True), 'nothing was saved')
 
     def test_publisher_on_the_spine_comes_first(self):
         records = [record('A', 'Common, C')] * 3 + [record('A', 'Rare, R', publishers=['Valitut Palat'])]
@@ -368,16 +391,72 @@ class LookupPageTests(LookupTestCase):
         self.title.refresh_from_db()
         self.assertEqual(self.title.name, 'Kotiruoka: reseptejä')
 
+    def test_a_book_that_is_already_here_becomes_a_copy_of_it(self):
+        bookcase = Bookcase.objects.create(label='d-1')
+        services.set_shelf_count(bookcase, 2)
+        first, second = bookcase.shelves.all()
+        same = Title.objects.create(name='Kotiruoka', author='Kaisa Isotalo')
+        Copy.objects.create(title=same, shelf=first, position=1)
+        moved = self.title.copies.get()
+        services.place(Copy.objects.create(title=Title.objects.create(name='Muu')), second)
+        services.place(moved, second)
+        response = self.client.post(self.page, {'choice': 0}, follow=True)
+        self.assertContains(response, 'You already had Kaisa Isotalo: Kotiruoka')
+        self.assertContains(response, 'You have 2 copies')
+        self.assertFalse(Title.objects.filter(pk=self.title.pk).exists())
+        moved.refresh_from_db()
+        self.assertEqual((moved.title, moved.shelf, moved.position), (same, second, 2))
+        self.assertEqual(same.copies.count(), 2)
+        # The page is old now, for example after a double click.
+        self.assertContains(self.client.post(self.page, {'choice': 0}, follow=True), 'nothing was saved')
+
     def test_rename_does_not_make_two_entries(self):
+        # They can be two volumes of a set, so they are not joined either.
         Title.objects.create(name='Kotiruoka: reseptejä', author='Kaisa Isotalo')
         response = self.client.post(self.page, {'choice': 0, 'rename': 'on'}, follow=True)
-        self.assertContains(response, 'already has')
+        self.assertContains(response, 'You already have Kaisa Isotalo: Kotiruoka: reseptejä')
+        self.title.refresh_from_db()
+        self.assertEqual((self.title.name, self.title.author), ('Kotiruoka', ''))
         self.assertEqual(Lookup.objects.get().status, Status.CHECK)
+
+    def test_joining_fills_in_a_book_that_was_not_found(self):
+        same = Title.objects.create(name='Kotiruoka', author='Kaisa Isotalo')
+        Lookup.objects.create(title=same, status=Status.MISSING)
+        self.client.post(self.page, {'choice': 0})
+        self.assertEqual(Title.objects.get(), same)
+        self.assertEqual(Lookup.objects.get().status, Status.FOUND)
+        self.assertEqual(same.categories.get().name, 'keittokirjat')
+
+    def test_joining_keeps_what_was_found_before(self):
+        same = Title.objects.create(name='Kotiruoka', author='Kaisa Isotalo')
+        Lookup.objects.create(title=same, status=Status.FOUND, records=[record('Kotiruoka')])
+        self.client.post(self.page, {'choice': 0})
+        self.assertEqual(Lookup.objects.get().records, [record('Kotiruoka')])
+        self.assertFalse(same.categories.exists())
+
+    def test_a_translation_is_not_joined(self):
+        Title.objects.create(name='Kotiruoka', author='Kaisa Isotalo', language='Swedish')
+        Title.objects.filter(pk=self.title.pk).update(language='Finnish')
+        self.client.post(self.page, {'choice': 0})
+        self.assertEqual(Title.objects.count(), 2)
 
     def test_none_of_these(self):
         self.client.post(self.page, {'choice': 'none'})
         self.assertEqual(Lookup.objects.get().status, Status.LEFT)
         self.assertNotContains(self.client.get(reverse('home')), 'to check')
+
+    def test_none_of_these_on_an_old_page(self):
+        self.client.post(self.page, {'choice': 0})
+        response = self.client.post(self.page, {'choice': 'none'}, follow=True)
+        self.assertContains(response, 'nothing was saved')
+        lookup = Lookup.objects.get()
+        self.assertEqual((lookup.status, len(lookup.records)), (Status.FOUND, 2))
+
+    def test_a_book_not_found_is_right(self):
+        Lookup.objects.update(status=Status.MISSING, records=[])
+        self.assertContains(self.client.get(reverse('lookups')), 'value="right"')
+        self.client.post(self.page, {'choice': 'right'})
+        self.assertEqual(Lookup.objects.get().status, Status.LEFT)
 
     def test_nonsense(self):
         for choice in ('', 'x', '99'):

@@ -12,13 +12,11 @@ from . import sources
 from .countries import today
 from .matching import same_author
 from .models import Author, Lookup, Title
-from .text import normalise, split_authors
+from .text import author_names, normalise
 
 log = logging.getLogger(__name__)
 Status = Author.Status
 
-# 'Edited by', 'Toim.' and '(Hg.)' are not parts of the name.
-NOT_NAME = re.compile(r'\([^)]*\)|\b(?:edited by|ed\. by|toim\.|eds?\.|hg\.)', re.IGNORECASE)
 WRITES = re.compile(
     r'writer|author|novelist|poet|playwright|essayist|journalist|histor|philosoph|scholar|critic|'
     r'translator|biograph|professor|university teacher|scientist|economist|sociologist|psycholog|'
@@ -45,15 +43,9 @@ _problem = ''
 # The authors in the catalogue
 
 
-def clean(name):
-    """'Edited by Irving Howe' -> 'Irving Howe'."""
-    return ' '.join(NOT_NAME.sub(' ', name).split()).strip(' .,') or name
-
-
 def keys(author):
     """The keys of everyone in an author field."""
-    found = (normalise(clean(name)) for name, _ in split_authors(author))
-    return {key for key in found if key}
+    return {normalise(name) for name in author_names(author)}
 
 
 def in_catalogue():
@@ -70,11 +62,8 @@ def in_catalogue():
             name for record in records for name in record['authors']
             if re.fullmatch(r'[^,\d]+,[^,\d]+', name)
         }  # fmt: skip
-        for spelling, _ in split_authors(title.author):
-            name = clean(spelling)
-            if not (key := normalise(name)):
-                continue
-            author = authors.setdefault(key, {'name': name, 'titles': [], 'full_names': Counter()})
+        for name in author_names(title.author):
+            author = authors.setdefault(normalise(name), {'name': name, 'titles': [], 'full_names': Counter()})
             if author['name'].isupper():
                 author['name'] = name
             author['titles'].append(title)
@@ -142,6 +131,28 @@ def work_once(catalogue):
     batch = list(waiting[: sources.WIKIDATA_BATCH])
     if not batch:
         return False
+    _look_up(batch, catalogue)
+    return waiting.exists()
+
+
+def _look_up(batch, catalogue):
+    """Look up these authors. If one of them stops the program, only that one is left out (D34)."""
+    try:
+        _ask_wikidata(batch, catalogue)
+    except sources.SourceError:
+        raise
+    except Exception:
+        if len(batch) == 1:
+            log.exception('Looking up %s failed', batch[0].name)
+            _save(batch[0], status=Status.MISSING)
+            return
+        middle = len(batch) // 2
+        for half in (batch[:middle], batch[middle:]):
+            time.sleep(sources.WIKIDATA_PAUSE)
+            _look_up(half, catalogue)
+
+
+def _ask_wikidata(batch, catalogue):
     searches = {author.pk: _searches(author.name, catalogue.get(author.key)) for author in batch}
     names = {name for full, short in searches.values() for name in full | short}
     people = _search(sorted(names))
@@ -158,9 +169,12 @@ def work_once(catalogue):
         values = {'status': status, 'people': suggestions[:SUGGESTIONS]}
         if status == Status.FOUND:
             values |= {'person': suggestions[0], 'countries': suggestions[0]['countries']}
-        # Not save(): Matti may have typed the country in the meantime.
-        Author.objects.filter(pk=author.pk, status=Status.WAITING).update(**values)
-    return waiting.exists()
+        _save(author, **values)
+
+
+def _save(author, **values):
+    # Not author.save(): Matti may have typed the country in the meantime.
+    Author.objects.filter(pk=author.pk, status=Status.WAITING).update(**values)
 
 
 def _search(names):

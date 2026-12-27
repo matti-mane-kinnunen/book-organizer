@@ -5,6 +5,13 @@ const viewer = document.getElementById('viewer')
 const template = document.getElementById('new-item')
 const total = form.elements['form-TOTAL_FORMS']
 
+// Whether the page has corrections that are not saved. A list that came back from saving has.
+let changed = 'unsaved' in form.dataset
+form.addEventListener('input', () => { changed = true })
+form.addEventListener('change', () => { changed = true })
+form.addEventListener('submit', () => { changed = false })
+window.addEventListener('beforeunload', (event) => { if (changed) event.preventDefault() })
+
 const isRemoved = (item) => item.querySelector('.delete').checked
 
 function number() {
@@ -26,6 +33,7 @@ function insert(before) {
   const item = holder.firstElementChild
   items.insertBefore(item, before)
   item.querySelector('details').open = true
+  changed = true
   number()
   item.querySelector('input[name$=-name]').focus()
 }
@@ -37,6 +45,7 @@ items.addEventListener('click', (event) => {
   if (event.target.matches('.remove')) {
     const box = item.querySelector('.delete')
     box.checked = !box.checked
+    changed = true
     number()
   }
 })

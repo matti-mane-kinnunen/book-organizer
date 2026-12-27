@@ -174,9 +174,12 @@ class ReadingPageTests(CompareTestCase):
     def test_another_book_is_not_suggested_again(self):
         self.add(1, 'Declan Hill: The Fix')
         response = self.open(1, item('FIX'))
+        self.assertNotContains(response, 'data-unsaved')
         response = self.send(response, {'form-0-match': 'new', 'form-0-author': 'Someone'})
         # The Fix has now not been seen, so the page is shown again.
         self.assertContains(response, 'Your corrections changed the comparison')
+        # Leaving it now would lose the corrections, so the page warns about it.
+        self.assertContains(response, 'data-unsaved')
         self.assertContains(response, 'Not seen: 1')
         self.send(response)
         self.assertEqual(self.on_shelf(1), ['Someone: FIX'])

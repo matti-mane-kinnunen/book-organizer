@@ -9,6 +9,8 @@ from .models import Lookup, Title
 Status = Lookup.Status
 # Suggestions take room, so only the first ones are shown until they are dealt with.
 SHOWN = 50
+# The buttons that leave a book as it is, and where they are.
+LEAVE = {'none': Status.CHECK, 'right': Status.MISSING}
 
 
 def lookup_list(request):
@@ -47,16 +49,27 @@ def lookup_again(request, title_pk):
 
 @require_POST
 def lookup_choose(request, pk):
-    """Take one of the suggestions, or none of them."""
-    lookup = get_object_or_404(Lookup.objects.select_related('title'), pk=pk)
+    """Take one of the suggestions or none of them, or say that a book not found is right."""
+    lookup = Lookup.objects.select_related('title').filter(pk=pk).first()
     choice = request.POST.get('choice', '')
-    if choice == 'none':
-        lookups.leave(lookup)
-        messages.success(request, f'{lookup.title} was left as it is.')
-    else:
-        try:
-            lookups.accept(lookup, int(choice), rename='rename' in request.POST)
-            messages.success(request, f'{lookup.title} was filled in.')
-        except ValueError as error:
-            messages.error(request, str(error))
+    try:
+        if not lookup:
+            # The book was removed or joined to another one.
+            raise ValueError(lookups.GONE)
+        before = str(lookup.title)
+        if choice in LEAVE:
+            lookups.leave(lookup, LEAVE[choice])
+            messages.success(request, f'{before} was left as it is.')
+        else:
+            title = lookups.accept(lookup, int(choice), rename='rename' in request.POST)
+            if title.pk == lookup.title_id:
+                messages.success(request, f'{title} was filled in.')
+            else:
+                messages.success(
+                    request,
+                    f'You already had {title}, so {before} is now another copy of it. '
+                    f'You have {title.copies.count()} copies.',
+                )
+    except ValueError as error:
+        messages.error(request, str(error))
     return redirect('lookups')

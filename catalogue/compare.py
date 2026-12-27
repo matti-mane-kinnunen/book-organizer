@@ -11,7 +11,7 @@ from difflib import SequenceMatcher
 
 from . import matching, services
 from .models import Copy, ShelfReading, Title
-from .text import normalise
+from .text import author_names, normalise
 
 HERE, MOVED, ASK, NEW, UNREADABLE = 'here', 'moved', 'ask', 'new', 'unreadable'
 # How many books are suggested when Matti has to choose.
@@ -251,8 +251,8 @@ def _authors(one, two):
         return None
     if normalise(one) == normalise(two):
         return True
-    return matching.same_author(one, matching.split_authors(two)) or matching.same_author(
-        two, matching.split_authors(one)
+    return matching.same_author(one, author_names(two)) or matching.same_author(
+        two, author_names(one)
     )
 
 

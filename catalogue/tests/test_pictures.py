@@ -52,6 +52,16 @@ class PictureTests(CatalogueMixin, TestCase):
         self.assertFalse(Picture.objects.filter(name='Hall').exists())
         self.assertFalse(picture.folder.exists())
 
+    def test_a_picture_left_from_before_a_restored_backup(self):
+        left = self.picture.folder.parent / str(self.picture.pk + 1)
+        left.mkdir(parents=True)
+        with mock.patch.object(images, 'prepare'):
+            picture = pictures.add_picture('Hall', SimpleUploadedFile('hall.heic', b'photo'))
+        self.assertEqual(picture.pk, self.picture.pk + 2)
+        self.assertEqual((picture.folder / 'original').read_bytes(), b'photo')
+        self.assertEqual(list(left.iterdir()), [])
+        self.assertEqual(Picture.objects.count(), 2)
+
     def test_a_file_that_is_not_a_photo(self):
         upload = SimpleUploadedFile('notes.txt', b'text')
         with mock.patch.object(images, 'prepare', side_effect=images.PhotoError('Not a photo.')):

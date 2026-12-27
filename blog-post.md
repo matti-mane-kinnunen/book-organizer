@@ -1,5 +1,7 @@
 # Where is that book?
 
+*27 December 2026*
+
 I have a few thousand books at home, in no particular order. I know I own a book, but not where it is. Scanning every barcode would take far too long, so I asked Claude, Anthropic's AI model, a question: could it recognise books from photos of their spines?
 
 We tested before building anything. In the largest trial Claude identified 294 of 310 items by its own count, and it marked the ones it was unsure about. I checked one shelf against the real books, and every title it had read with confidence was right. That was good enough to start.

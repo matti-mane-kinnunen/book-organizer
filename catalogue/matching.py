@@ -7,7 +7,7 @@ but a missed one only asks Matti to look (D11).
 import re
 from difflib import SequenceMatcher
 
-from .text import normalise
+from .text import author_names, normalise
 
 # Words that spines and catalogues leave out, or write differently ('&' and 'and').
 SMALL_WORDS = {'a', 'an', 'the', 'and', 'ja', 'och', 'und', 'et', 'y', 'i', 'der', 'die', 'das', 'den'}
@@ -56,14 +56,9 @@ def same_author(spine, authors):
     return False
 
 
-def split_authors(spine):
-    """'Burke and Pavelka' -> ['Burke', 'Pavelka']."""
-    return re.split(r'\s*[,&•/–]\s*|\s+(?:and|ja|with|och|und)\s+', spine.strip())
-
-
 def first_author(spine):
     """Open Library does not find two authors at once."""
-    return split_authors(spine)[0]
+    return next(iter(author_names(spine)), '')
 
 
 def _names(text):

@@ -1,6 +1,189 @@
 # Decisions
 
-What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
+What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced. Give every new decision a line in the table too.
+
+| Decision | About | Changed later |
+|---|---|---|
+| [D39](#d39-github-runs-the-tests-on-a-mac-at-every-push). GitHub runs the tests on a Mac at every push | The program | |
+| [D38](#d38-one-rule-tells-the-authors-of-a-book-apart). One rule tells the authors of a book apart | Authors | |
+| [D37](#d37-removing-a-bookcase-deletes-its-photos). Removing a bookcase deletes its photos | Data and backups | |
+| [D36](#d36-a-suggestion-that-is-already-in-the-catalogue-joins-the-two-entries). A suggestion that is already in the catalogue joins the two entries | Library data | |
+| [D35](#d35-one-press-sends-a-shelf-to-claude-once). One press sends a shelf to Claude once | Reading photos | |
+| [D34](#d34-a-book-that-breaks-the-lookup-is-marked-as-failed-and-the-others-go-on). A book that breaks the lookup is marked as failed, and the others go on | Library data | |
+| [D33](#d33-after-a-restored-backup-new-photos-skip-the-numbers-of-the-leftover-ones). After a restored backup, new photos skip the numbers of the leftover ones | Data and backups | |
+| [D32](#d32-the-search-finds-a-book-by-either-form-of-its-isbn). The search finds a book by either form of its ISBN | Search and pictures | |
+| [D31](#d31-shelf-photos-stay-out-of-the-github-repository). Shelf photos stay out of the GitHub repository | Data and backups | |
+| [D30](#d30-authors-nationalities-come-from-wikidata-and-matti-checks-the-unsure-ones). Authors' nationalities come from Wikidata, and Matti checks the unsure ones | Authors | |
+| [D29](#d29-the-app-knows-the-marks-of-publishers-on-the-spines). The app knows the marks of publishers on the spines | Library data | |
+| [D28](#d28-the-page-of-a-book-has-a-closed-section-with-all-stored-library-data). The page of a book has a closed section with all stored library data | Library data | |
+| [D27](#d27-books-with-only-the-authors-surname-are-listed-apart-on-the-authors-page). Books with only the author's surname are listed apart on the author's page | Authors | |
+| [D26](#d26-the-search-shows-the-shelf-on-a-picture-of-the-room). The search shows the shelf on a picture of the room | Search and pictures | |
+| [D25](#d25-matches-inside-a-longer-word-come-last-in-the-search). Matches inside a longer word come last in the search | Search and pictures | |
+| [D24](#d24-no-paid-hosting-for-now). No paid hosting for now | The program | |
+| [D23](#d23-the-top-of-a-bookcase-is-shelf-1-when-it-has-books). The top of a bookcase is shelf 1 when it has books | Shelves and places | |
+| [D22](#d22-backups-go-to-google-drive-by-hand-photos-stay-in-google-photos). Backups go to Google Drive by hand, photos stay in Google Photos | Data and backups | |
+| [D21](#d21-claude-also-reads-shelves-that-are-photographed-again). Claude also reads shelves that are photographed again | Reading photos | |
+| [D20](#d20-a-book-seen-on-a-new-shelf-has-moved). A book seen on a new shelf has moved | Shelves and places | |
+| [D19](#d19-one-holding-shelf-for-missing-and-removed-books-with-reasons). One holding shelf for missing and removed books, with reasons | Shelves and places | |
+| [D18](#d18-the-library-class-is-shown-as-the-category). The library class is shown as the category | Library data | Partly changed by D28 |
+| [D17](#d17-categories-come-from-finna). Categories come from Finna | Library data | |
+| [D16](#d16-matti-confirms-the-first-shelf-of-each-photo). Matti confirms the first shelf of each photo | Reading photos | |
+| [D15](#d15-tall-bookcases-two-or-three-shelves-per-photo). Tall bookcases: two or three shelves per photo | Reading photos | |
+| [D14](#d14-claude-counts-and-the-system-shows-a-summary). Claude counts, and the system shows a summary | Reading photos | |
+| [D13](#d13-everything-to-read-counts). Everything to read counts | Reading photos | |
+| [D12](#d12-matti-counts-the-books-on-every-shelf). Matti counts the books on every shelf | Reading photos | Replaced by D14 |
+| [D11](#d11-only-doubtful-books-are-checked-one-by-one). Only doubtful books are checked one by one | Reading photos | Done in another order, see the note |
+| [D10](#d10-django-as-the-web-framework). Django as the web framework | The program | |
+| [D9](#d9-python-and-sqlite). Python and SQLite | The program | |
+| [D8](#d8-what-the-first-version-does). What the first version does | The program | |
+| [D7](#d7-a-web-page-at-home-first-online-later). A web page at home first, online later | The program | Partly put off by D24 |
+| [D6](#d6-one-entry-per-title-one-per-physical-copy). One entry per title, one per physical copy | Shelves and places | |
+| [D5](#d5-one-photo-per-bookcase-split-into-shelves). One photo per bookcase, split into shelves | Reading photos | Partly replaced by D15 |
+| [D4](#d4-shelves-are-named-by-position). Shelves are named by position | Shelves and places | |
+| [D3](#d3-claude-reads-the-first-catalogue-the-mac-reads-re-photographed-shelves). Claude reads the first catalogue, the Mac reads re-photographed shelves | Reading photos | Partly replaced by D21 |
+| [D2](#d2-look-books-up-in-finna-then-open-library). Look books up in Finna, then Open Library | Library data | |
+| [D1](#d1-build-the-catalogue-from-photos-first). Build the catalogue from photos first | Reading photos | |
+
+## D39. GitHub runs the tests on a Mac at every push
+
+**Date:** 2026-12-27
+
+**Decision:** At every push GitHub installs the program on one of its Macs and runs all the tests, also the three that find and cut shelves with the Mac's own tools.
+
+**Why:** It shows if the program works only on Matti's Mac, for example because a file was left out of a commit. The program is made for a Mac, so it is tested on one.
+
+**Alternatives considered:**
+- Linux. It starts faster and changes less often, but the three tests of the photo tool are left out, and they depend most on the computer.
+- No tests on GitHub. Nothing to look after, and Claude runs the tests before installing a change anyway.
+
+**Consequences:**
+- A test can fail because GitHub has changed its Macs, although the program is all right.
+- The tests use no real catalogue, photos or Claude credits.
+
+## D38. One rule tells the authors of a book apart
+
+**Date:** 2026-12-27
+
+**Decision:** The lookup, the links, the statistics and the nationalities all split an author field in the same way. Names are separated by a comma, semicolon, &, /, • or –, or by "and", "ja", "with", "och" or "und". "Edited by", "Toim.", "editors" and a text in brackets are not parts of a name. The author field itself is not changed.
+
+**Why:** The lookup had its own rule, and the others did not know •, – and "with". Eight books had their authors counted as one person, and "editors" was an author with a nationality.
+
+**Alternatives considered:**
+- Only leave out the words for editors. Smaller, but the eight joined names stay.
+- Leave it. It affects about ten books of 1,500, but more would come with new books.
+
+**Consequences:**
+- A change to the rule affects all four at once. It is in `catalogue/text.py`.
+- The 16 authors who got their own entry took over the nationality that was given to them together. Namu became Chinese and Mathieu French.
+
+## D37. Removing a bookcase deletes its photos
+
+**Date:** 2026-12-27
+
+**Decision:** When an empty bookcase is removed, its photos are deleted from the disk too. The question before removing tells how many photos there are.
+
+**Why:** The files stayed on the disk, about 20 MB each, and nothing showed them any more. The photos of an empty bookcase do not tell where any book is.
+
+**Alternatives considered:**
+- Keep the files and tell where they are. Nothing is lost, but the folders have only numbers as names, and they must be cleaned by hand.
+- Remove each photo by hand first. Safest, but the most work, and a photo that books were saved from cannot be removed by itself.
+
+**Consequences:**
+- A backup has only the catalogue. If a bookcase is removed by mistake, a backup brings it back without the photos, and they have to be added again.
+
+## D36. A suggestion that is already in the catalogue joins the two entries
+
+**Date:** 2026-12-27
+
+**Decision:** If a chosen suggestion adds the author, and the catalogue already has that title by that author, the book becomes another copy of the existing entry. It keeps its place, publisher and note. If the catalogue's title would replace the one on the spine, and that title is already here, nothing is saved.
+
+**Why:** The same book got two entries when its spine had no author. Matti's choice has just told which book it is, and D6 has one entry for each title.
+
+**Alternatives considered:**
+- Stop, and let Matti join them by hand. No wrong joins, but it is work each time.
+- Ask each time. Safest, but it is one more question for something rare.
+
+**Consequences:**
+- After a wrong choice, the two have to be separated by hand.
+- Taking the catalogue's title still stops, because Finna can have one title for a whole set. A trial with the real books would have made Plato's Teokset IV and VI copies of another volume.
+
+## D35. One press sends a shelf to Claude once
+
+**Date:** 2026-12-27
+
+**Decision:** A failed request is not sent again by itself. Matti presses "Try again". The only exception is a request that Claude rejects because the sign-in is old: the sign-in is renewed and the request sent once more, because a rejected request costs nothing.
+
+**Why:** The library that sends the requests repeated a failed one up to two times. After a slow answer each of them may be paid for, and nothing told about it.
+
+**Alternatives considered:**
+- Repeat only when Claude says that it is busy. A short busy moment would pass unnoticed, but it needs more code.
+- Keep the repeats and only correct the messages. A shelf could still be paid for three times.
+
+**Consequences:**
+- When Claude is busy, all the shelves of a photo can fail at once, and each needs a press.
+- The page counts every answer in the cost, also a list that was cut off and the earlier tries of the same shelf. A request without an answer cannot be counted, and the message says that it may have been charged.
+
+## D34. A book that breaks the lookup is marked as failed, and the others go on
+
+**Date:** 2026-12-27
+
+**Decision:** If the program cannot understand an answer for a group of books, it looks them up one by one. Only the book that causes the error is marked as failed. The lookup page lists the failed books, and the details of the error are in the log.
+
+**Why:** One odd library record stopped the whole lookup without any message, and the same books were tried again each time. The books behind them never got their turn.
+
+**Alternatives considered:**
+- Mark the whole group of four as failed. Simplest, but good books fail too, and trying again does not help.
+- Leave the odd record out without telling. The book might still be found, but a change in Finna's data could go unnoticed.
+
+**Consequences:**
+- A few more requests are sent, but only when something breaks.
+- The nationalities (D30) follow the same rule, but the search is split in halves. The author who causes the error is listed under "Not found", where the country can be typed.
+
+## D33. After a restored backup, new photos skip the numbers of the leftover ones
+
+**Date:** 2026-12-27
+
+**Decision:** The files of a photo are in a folder with the number of the photo. If a new photo or room picture would get a number that already has a folder, it gets the next free number after all the folders. The leftover folder is not touched.
+
+**Why:** A restored catalogue does not know the photos added after the backup, but their folders are still there. Every new photo failed because of them. After a restore something has already gone wrong, so nothing more should be deleted or mixed up.
+
+**Alternatives considered:**
+- Replace the leftover photo. No leftovers, but a photo is deleted without asking, and the newer catalogue would show the wrong photo if it is taken back into use.
+- Move the leftover photos to a folder of their own. Nothing is deleted, but the newer catalogue would show the wrong photos too, and it needs more code.
+
+**Consequences:**
+- Leftover photos stay on the disk, and the app does not show them. They can be deleted by hand.
+
+## D32. The search finds a book by either form of its ISBN
+
+**Date:** 2026-12-27
+
+**Decision:** A search with 10 or 13 digits finds the book whichever form is stored. The stored ISBNs are not changed.
+
+**Why:** Finna gives the 10-digit form, so all 306 ISBNs in the catalogue had it, but barcodes have 13 digits. A barcode found nothing.
+
+**Alternatives considered:**
+- Store only 13 digits. One form everywhere, but older books have only the 10-digit form printed in them.
+- Also show both forms on the page of the book (Claude's recommendation). Easy to compare with the barcode, but more to read on the page.
+
+**Consequences:**
+- The page of a book usually shows 10 digits, which differ from the barcode.
+- Most books have no ISBN in the catalogue, so a barcode finds only about one book in five.
+
+## D31. Shelf photos stay out of the GitHub repository
+
+**Date:** 2026-12-27
+
+**Decision:** Git ignores the `photos` folder, which has the photos used for testing.
+
+**Why:** The repository is public, and the photos show Matti's home. A photo that has been published is hard to take back.
+
+**Alternatives considered:**
+- Leave the folder as it was, neither ignored nor committed. One `git add .` would have taken the photos along.
+
+**Consequences:**
+- The photos are only on Matti's Mac and in Google Photos (D22).
+- Others cannot repeat the trials with the same photos.
 
 ## D30. Authors' nationalities come from Wikidata, and Matti checks the unsure ones
 
@@ -363,7 +546,7 @@ Several possible editions are not a reason to mark a book. The edition stays ope
 **Consequences:**
 - A confident misreading can slip through. The evidence against that is one shelf of 35 books.
 - The system cannot mark a book it missed, so the photo and the number of books must be easy to compare.
-- The lookup must be finished before a shelf is ready to check.
+- The lookup must be finished before a shelf is ready to check. **Later:** it was built the other way round. A shelf is checked and saved first, and the books are looked up after that. The books that the catalogues do not know, or know differently, are then checked on the lookup page.
 - The system stores the photo, Claude's original reading and why a book was marked.
 
 ## D10. Django as the web framework
@@ -430,6 +613,8 @@ Updating places from a photo of a reorganised shelf comes later, as do going onl
 ## D7. A web page at home first, online later
 
 **Date:** 2026-12-26
+
+**Status:** Partly put off by D24: the page stays at home for now. The rest still holds.
 
 **Decision:** Books are searched on a web page. First it runs on the Mac and is used from the Mac and the phone on the home network. When the basic functions work, it is made available online.
 

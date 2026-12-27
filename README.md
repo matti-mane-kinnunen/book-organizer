@@ -2,7 +2,7 @@
 
 A catalogue of the books at home: which books are on a shelf, and where a book is.
 
-Version 0.1 can read shelves from photos with Claude, and you check the list before it is saved. Books are then looked up in Finna and Open Library, and can also be added, moved and removed by hand. See [DECISIONS.md](DECISIONS.md) for what has been decided and why, and [BACKLOG.md](BACKLOG.md) for what is waiting. [Where is that book?](blog-post.md) is a blog post about how the project came about.
+Version 0.1 can read shelves from photos with Claude, and you check the list before it is saved. Books are then looked up in Finna and Open Library, and can also be added, moved and removed by hand. See [DECISIONS.md](DECISIONS.md) for what has been decided and why, [BACKLOG.md](BACKLOG.md) for what is waiting, and [TRIALS.md](TRIALS.md) for how well the reading and the lookup worked. [Where is that book?](blog-post.md) is a blog post about how the project came about.
 
 ## Setting up your own copy
 
@@ -62,6 +62,7 @@ Only reading the photos costs money, about $0.09 a shelf. The first 43 shelves, 
 
 - **Your data stays out of GitHub.** The catalogue and the photos are in the `data` folder, which git ignores. A fork of a public project is public, so don't put photos, passwords or API keys anywhere else in the project folder.
 - **What is sent out:** the photos of the shelves you choose go to Anthropic, and titles and authors go to Finna and Open Library. The names of authors also go to Wikidata, if you look up their nationalities.
+- **How long Anthropic keeps the photos:** normally at most 30 days. It can keep them longer if the law or its usage policy requires it, and by default it does not train its models with them. See [how long data is stored](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) and [model training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training).
 - **Only for your own computer.** There is no sign-in, so don't make the page available to others or put it on a server as it is.
 - **It is made for a home in Finland.** Books are looked up first in Finna, the Finnish library search, and the categories are Finnish library classes with Finnish names. Finna also has many books in other languages, and Open Library is asked next, but it gives no categories. To use another library, change `catalogue/sources.py`. The time zone is in `config/settings.py`.
 - **Make backups.** Nothing is copied anywhere by itself. See [Data and backups](#data-and-backups).
@@ -97,8 +98,8 @@ There is no sign-in yet, so the page opens only on the same computer.
 
 1. Add a bookcase with its number of shelves, then choose "Add a photo". Two or three shelves in one photo works best.
 2. Check the frames around the shelves, and which shelf is the first one. A frame below the last shelf adds a shelf to the bookcase. Nothing has been sent anywhere so far.
-3. "Read with Claude" sends the marked shelves to Anthropic. A shelf costs about $0.09 and takes about half a minute.
-4. Check the marked books, compare the list with the photo, and save.
+3. "Read with Claude" sends the marked shelves to Anthropic. A shelf costs about $0.09 and takes about half a minute. If a shelf fails, nothing is sent again until you press "Try again".
+4. Check the marked books, compare the list with the photo, and save. The browser asks if you are about to leave the page with unsaved corrections.
 
 ### When books have moved
 
@@ -109,6 +110,7 @@ Photograph the shelf again and choose "Read it again". The list is compared with
 - Books that were not seen are listed first. Tick the ones that are still on the shelf, or choose them for the spines that could not be read. The others go to the holding shelf.
 - The holding shelf also has the books you remove. They stay there until you delete them, or until a photo shows them on a shelf.
 - The page of a book shows the two shelves where it was before.
+- Only an empty bookcase can be removed. Its photos are deleted from the disk with it.
 
 This needs a Mac with Apple's developer tools (`xcode-select --install`), because the shelves are found and cut with macOS's own image tools.
 
@@ -128,7 +130,8 @@ New books are looked up by themselves after they are saved. "Open the lookup" on
 
 - Finna is asked first, then Open Library. Both are free. Only titles and authors are sent, and the numbers of library classes to Finto for their names.
 - A found book gets its library class as the category, and its language if it was missing. The search also finds books by Finna's genres and subject words. They are shown only under "Library catalogue info" on the page of the book, with everything else that was found. The ISBN and year are added only if the publisher on the spine has a single edition. Marks such as ff and SKS are understood; the list is in `catalogue/lookups.py`, and after adding a mark, `uv run python manage.py fill_in_editions` fills in older books. Nothing you have entered is replaced.
-- If the title or author differs, or the spine has no author, the lookup page shows suggestions to choose from.
+- The search finds a book by its barcode too, if the ISBN is known. Both the 10-digit and the 13-digit form work.
+- If the title or author differs, or the spine has no author, the lookup page shows suggestions to choose from. If your choice turns out to be a book you already have, this one becomes another copy of it and keeps its place.
 - After you correct a title or an author, the book is looked up again.
 
 ## Books of an author
@@ -164,13 +167,34 @@ Everything is in the `data` folder, which is not in git. "Back up now" on the fr
 uv run python manage.py backup
 ```
 
-Give a folder at the end of the command to save the copy somewhere else, such as on another disk. To restore a backup, stop the page and copy the backup over `data/catalogue.sqlite3`.
+Give a folder at the end of the command to save the copy somewhere else, such as on another disk.
+
+To restore a backup:
+
+1. Stop the page with Ctrl+C.
+2. Make a copy of `data/catalogue.sqlite3`, in case you want to go back to it.
+3. Copy the backup over `data/catalogue.sqlite3`.
+4. Start the page again with both commands under [Start](#start). The first one, `migrate`, is needed if the backup was made with an older version of the program.
+
+The catalogue is then as it was when the backup was made. Photos added after that stay in `data/photos`, but the program does not show them.
+
+To keep the data in another folder, or to try things out with an empty catalogue, put `BOOK_ORGANIZER_DATA` and the folder before every command. For example:
+
+```bash
+BOOK_ORGANIZER_DATA=~/test-library uv run python manage.py migrate
+```
+
+```bash
+BOOK_ORGANIZER_DATA=~/test-library uv run python manage.py runserver
+```
 
 ## Tests
 
 ```bash
 uv run python manage.py test
 ```
+
+GitHub runs the same tests on a Mac at every push, and shows the result next to the commit. The steps are in `.github/workflows/tests.yml`. In a fork, turn this on first on the "Actions" page of your copy.
 
 ## Where things are
 
@@ -187,5 +211,6 @@ uv run python manage.py test
 - `catalogue/authors.py` and `countries.py`: the authors' nationalities, and today's names of old states
 - `catalogue/sources.py`: the requests to Finna, Open Library, Finto and Wikidata
 - `catalogue/matching.py`: when a catalogue's book is the same as the one on the spine
-- `catalogue/views.py`, `photo_views.py`, `picture_views.py`, `lookup_views.py`, `forms.py`, `templates`, `static`: the pages
+- `catalogue/text.py`: comparing text, telling the authors of a book apart, and checking an ISBN
+- `catalogue/views.py`, `photo_views.py`, `picture_views.py`, `lookup_views.py`, `author_views.py`, `forms.py`, `templates`, `static`: the pages
 - `accounts`: the user accounts, not used yet
