@@ -2,6 +2,24 @@
 
 What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
 
+## D29. The app knows the marks of publishers on the spines
+
+**Date:** 2026-12-27
+
+**Decision:** The app has a list of the marks and short names that publishers use on spines, such as ff for Faber, SKS for Suomalaisen Kirjallisuuden Seura and FSG for Farrar, Straus and Giroux. With it, the publisher on the spine is compared with the publishers in Finna, to find the ISBN and year (D1).
+
+**Why:** Finna has the full names, so books with only a mark never got an ISBN and year. The list filled in 29 books.
+
+**Alternatives considered:**
+- Only ignore "(ff)" after the name, and treat "&" and "and" as the same. The smallest change, but only 5 books.
+- Wait until the study is added, to see which marks turn up.
+- Leave it. Nothing in daily use depends on the ISBN.
+
+**Consequences:**
+- New marks must be added to the list in `catalogue/lookups.py`. `manage.py fill_in_editions` then fills in the books that are already in the catalogue.
+- If the title names an edition, such as "2nd Edition", the ISBN and year are left empty, because the only edition in Finna can be another one. *The Cyclist's Training Bible, 4th Edition* had got the ISBN of a 2018 edition this way.
+- Most books still have no ISBN: the publisher was not read, or it has several editions.
+
 ## D28. The page of a book has a closed section with all stored library data
 
 **Date:** 2026-12-27

@@ -3,6 +3,7 @@ import json
 import urllib.error
 from unittest import mock
 
+from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -258,6 +259,34 @@ class LookupTests(LookupTestCase):
                 self.finna.return_value = records
                 copy = self.look_up('A', 'Bee', publisher=publisher).copies.get()
                 self.assertEqual((copy.isbn, copy.year), expected)
+
+    def test_marks_of_publishers(self):
+        for spine, other, same in [
+            ('ff', 'Faber & Faber Ltd', True), ('Faber and Faber (ff)', 'Faber & Faber', True),
+            ('SKS', 'Suomalaisen Kirjallisuuden Seura', True), ('W&N', 'Weidenfeld & Nicolson', True),
+            ('Velo Press', 'VeloPress', True), ('VeloPress', 'Velo Press', True),
+            ('P', 'Kustannusliike Parkko', False), ('ff', 'Picador', False), ('(ff)', 'Faber', False),
+        ]:  # fmt: skip
+            with self.subTest(spine):
+                words = lookups._publisher_words(spine)
+                self.assertEqual(bool(words) and words <= lookups._publisher_words(other), same)
+
+    def test_editions_of_books_that_are_already_here(self):
+        records = [record('A', isbn='9780306406157', year=1999, publishers=['Faber & Faber'])]
+        for name, publisher, year in [
+            ('A', 'ff', None), ('B, 2nd Edition', 'ff', None), ('C', 'ff', 2001), ('D', 'P', None),
+        ]:  # fmt: skip
+            title = Title.objects.create(name=name)
+            Copy.objects.create(title=title, publisher=publisher, year=year)
+            Lookup.objects.create(title=title, status=Status.FOUND, records=records)
+        for count in (1, 0):
+            out = io.StringIO()
+            call_command('fill_in_editions', stdout=out)
+            self.assertIn(f'{count} filled in.', out.getvalue())
+        self.assertEqual(
+            list(Copy.objects.order_by('title__name').values_list('isbn', 'year')),
+            [('9780306406157', 1999), ('', None), ('', 2001), ('', None)],
+        )
 
     def test_refused_batch_is_split(self):
         titles = [Title.objects.create(name=name, author='Bee') for name in 'GHIJ']
