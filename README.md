@@ -2,7 +2,7 @@
 
 A catalogue of the books at home: which books are on a shelf, and where a book is.
 
-Version 0.1 can read shelves from photos with Claude, and you check the list before it is saved. Books are then looked up in Finna and Open Library, and can also be added, moved and removed by hand. See [DECISIONS.md](DECISIONS.md) for what has been decided and why, [BACKLOG.md](BACKLOG.md) for what is waiting, and [TRIALS.md](TRIALS.md) for how well the reading and the lookup worked. [Where is that book?](blog-post.md) is a blog post about how the project came about.
+Version 0.1 can read shelves from photos with Claude, and you check the list before it is saved. Books are then looked up in Finna and Open Library, and can also be added, moved and removed by hand. The search shows the shelf on a picture of the room, and a [search file](#searching-on-other-computers) takes it to your other computers. See [DECISIONS.md](DECISIONS.md) for what has been decided and why, [BACKLOG.md](BACKLOG.md) for what is waiting, and [TRIALS.md](TRIALS.md) for how well the reading and the lookup worked. [Where is that book?](blog-post.md) is a blog post about how the project came about.
 
 ## Setting up your own copy
 
@@ -60,10 +60,10 @@ Only reading the photos costs money, about $0.09 a shelf. The first 43 shelves, 
 
 ### Good to know
 
-- **Your data stays out of GitHub.** The catalogue and the photos are in the `data` folder, which git ignores. A fork of a public project is public, so don't put photos, passwords or API keys anywhere else in the project folder.
+- **Your data stays out of GitHub.** The catalogue and the photos are in the `data` folder, which git ignores. A fork of a public project is public, so don't put photos, search files, passwords or API keys anywhere else in the project folder.
 - **What is sent out:** the photos of the shelves you choose go to Anthropic, and titles and authors go to Finna and Open Library. The names of authors also go to Wikidata, if you look up their nationalities.
 - **How long Anthropic keeps the photos:** normally at most 30 days. It can keep them longer if the law or its usage policy requires it, and by default it does not train its models with them. See [how long data is stored](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) and [model training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training).
-- **Only for your own computer.** There is no sign-in, so don't make the page available to others or put it on a server as it is.
+- **Only for your own computer.** There is no sign-in, so don't make the page available to others or put it on a server as it is. To find books on another computer, use a [search file](#searching-on-other-computers).
 - **It is made for a home in Finland.** Books are looked up first in Finna, the Finnish library search, and the categories are Finnish library classes with Finnish names. Finna also has many books in other languages, and Open Library is asked next, but it gives no categories. To use another library, change `catalogue/sources.py`. The time zone is in `config/settings.py`.
 - **Make backups.** Nothing is copied anywhere by itself. See [Data and backups](#data-and-backups).
 - **Getting a newer version:** press "Sync fork" on your GitHub page and make a backup. Then stop the program with Ctrl+C, run `git pull`, and start it again with both commands.
@@ -92,7 +92,7 @@ uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-There is no sign-in yet, so the page opens only on the same computer.
+There is no sign-in yet, so the page opens only on the same computer. Other computers can use a [search file](#searching-on-other-computers).
 
 ## Reading shelves from photos
 
@@ -159,6 +159,16 @@ The nationalities come from Wikidata, which is free. Open "Not known" in that se
 - If a bookcase is on more than one picture, the one where it is largest is used.
 - After the number of shelves changes, the whole bookcase is shown until you open the picture, choose the bookcase and save its lines again.
 
+## Searching on other computers
+
+"Make a search file" at the bottom of the first page saves one file, such as `Books 2026-12-27.html`, in your Downloads folder. Copy it to another computer and double-click it. It opens in the browser and needs neither this program nor an internet connection.
+
+- It finds the same books as the search here, and a click on the place shows the shelf on the picture of the room. Nothing can be changed in it.
+- It does not update itself. After adding or moving books, make a new file and replace the old one. The date is at the bottom of its page.
+- If you send it through Google Drive or a similar service, download it on the other computer before opening it.
+- Anyone who has the file can see your books and the pictures of your rooms. Notes about books are not in it.
+- It has been tried in Safari and Chrome on two Macs, but not on Windows or a phone.
+
 ## Data and backups
 
 Everything is in the `data` folder, which is not in git. "Back up now" on the front page, or this command, saves a copy of the catalogue in `data/backups`. The photos in `data/photos` are not included:
@@ -203,6 +213,7 @@ GitHub runs the same tests on a Mac at every push, and shows the result next to 
 - `catalogue/photos.py`: from a photo to an approved shelf
 - `catalogue/compare.py`: which books of a new list are still here, moved, new or not seen
 - `catalogue/pictures.py`: where the shelves are on the pictures of rooms
+- `catalogue/search_file.py`, with `search_rules.js` and `search_file.js` in `static`: the search file for other computers. A change to the search in `services.py` must be made in `search_rules.js` too
 - `catalogue/images.py` and `mac/shelfphoto.swift`: finding and cutting shelves, only on a Mac
 - `catalogue/claude.py`: the request to Claude
 - `catalogue/jobs.py`: reading in the background

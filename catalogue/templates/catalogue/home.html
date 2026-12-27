@@ -31,6 +31,6 @@
 <footer>
   <p>{{ title_count }} title{{ title_count|pluralize }}, {{ copy_count }} cop{{ copy_count|pluralize:'y,ies' }}.
   <a href="{% url 'holding' %}">{{ holding_count }} on the holding shelf</a>. <a href="{% url 'statistics' %}">Statistics</a>.</p>
-  <form method="post" action="{% url 'back_up' %}">{% csrf_token %}<button class="quiet">Back up now</button></form>
+  <form method="post" action="{% url 'back_up' %}">{% csrf_token %}<a class="button quiet" href="{% url 'search_file' %}">Make a search file</a> <button class="quiet">Back up now</button></form>
 </footer>
 {% endblock %}

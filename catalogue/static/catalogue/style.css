@@ -156,3 +156,10 @@ main.wide { max-width: 100rem; }
 /* A picture that is wider than high fits in the window. */
 .large { position: relative; max-width: 105vh; }
 .large .name { position: absolute; transform: translateY(calc(-100% - .4rem)); padding: .1rem .6rem; border-radius: .3rem; background: #000c; color: #fff; font-weight: 600; white-space: nowrap; }
+/* The search file (D40). */
+button.place { padding: 0; border: 0; background: none; color: var(--accent); text-align: left; text-decoration: underline; }
+dialog { width: min(72rem, 96vw); max-height: 96vh; padding: 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: #000a; }
+dialog p { margin: .25rem 0; }
+dialog .large { margin-top: 1rem; }
+dialog > button { float: right; }
