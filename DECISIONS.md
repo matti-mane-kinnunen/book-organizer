@@ -123,7 +123,7 @@ What we have decided, and why. Newest first. Only Matti's decisions go here; ope
 
 **Decision:** Matti copies the catalogue's backups to Google Drive by hand. The original shelf photos stay on Matti's phone, which copies them to Google Photos. The app's backup does not include photos.
 
-**Why:** Matti's choice. Google Drive is safer than the Mac's own disk, and Gapps settings probably prevent automatic saving there.
+**Why:** Matti's choice. Google Drive is safer than the Mac's own disk, and automatic saving there is probably not possible on this Mac.
 
 **Alternatives considered:**
 - An external disk, preferably with Time Machine. Automatic while it is connected and covers the photos too, but it needs a disk, which would probably be kept in the same home.
