@@ -6,11 +6,11 @@ from pathlib import Path
 
 from django.conf import settings
 from django.db import connection, transaction
-from django.db.models import Count, Q
+from django.db.models import Case, Count, Q, When
 from django.utils import timezone
 
 from .models import Copy, Move, Shelf, Title
-from .text import normalise
+from .text import normalise, split_authors
 
 
 @transaction.atomic
@@ -121,25 +121,88 @@ def find_same_title(kind, author, name, language, exclude=None):
 
 
 def search(query):
-    """Copies that match every word of the query, in the title, author, category or edition."""
+    """Copies that match every word of the query, in the title, author, category or edition.
+
+    A copy is `inside` if a word of the query is found only in the middle of a longer word, as
+    'sota' in 'talvisota'. These come last (D25), and why_found() tells where the word is.
+    """
     words = normalise(query).split()
     if not words:
         return Copy.objects.none()
-    titles = Title.objects.all()
+    titles = best = Title.objects.all()
     for word in words:
-        titles = titles.filter(
-            Q(search_text__contains=word)
-            | Q(pk__in=Title.objects.filter(categories__search_text__contains=word))
-        )
+        titles = titles.filter(_has('contains', word))
+        best = best.filter(_has('startswith', word) | _has('contains', f' {word}'))
     isbn = ''.join(words).upper()
-    found = Q(title__in=titles)
+    found, at_start = Q(title__in=titles), Q(title__in=best)
     if len(isbn) in (10, 13):
         found |= Q(isbn=isbn)
+        at_start |= Q(isbn=isbn)
     return (
         Copy.objects.filter(found)
+        .annotate(inside=Case(When(at_start, then=False), default=True))
         .select_related('title', 'shelf__bookcase')
-        .order_by('title__author', 'title__name', 'pk')
+        .prefetch_related('title__categories')
+        .order_by('inside', 'title__author', 'title__name', 'pk')
     )
+
+
+def _has(lookup, text):
+    """The text is in the title, the author or a category."""
+    in_category = Title.objects.filter(**{f'categories__search_text__{lookup}': text})
+    return Q(**{f'search_text__{lookup}': text}) | Q(pk__in=in_category)
+
+
+def by_author(name):
+    """Copies of the titles that have every word of the name in the author."""
+    words = set(normalise(name).split())
+    return _by_authors(lambda author: words and words <= set(normalise(author).split()))
+
+
+def by_surname(name):
+    """Copies of the titles that have only the surname of this name as an author (D27).
+
+    'Murakami' for 'Haruki Murakami', and 'Le Guin' for 'Ursula K. Le Guin'.
+    """
+    full = normalise(name)
+    return _by_authors(
+        lambda author: any(
+            surname and full.endswith(f' {surname}')
+            for surname in (normalise(part) for part, _ in split_authors(author))
+        )
+    )
+
+
+def _by_authors(wanted):
+    titles = [pk for pk, author in Title.objects.values_list('pk', 'author') if wanted(author)]
+    return (
+        Copy.objects.filter(title__in=titles)
+        .select_related('title', 'shelf__bookcase')
+        .order_by('title__name', 'pk')
+    )
+
+
+def why_found(title, query):
+    """Where the words of the query are inside longer words: ['subject: hiukkasfysiikka']."""
+    categories = title.categories.all()
+    texts = [title.search_text, *(category.search_text for category in categories)]
+    reasons = []
+    for word in normalise(query).split():
+        if any(f' {word}' in f' {text}' for text in texts):
+            continue
+        places = [
+            f'{label}: {part}'
+            for label, text in (('title', title.name), ('author', title.author))
+            for part in text.split()
+            if word in normalise(part)
+        ] + [
+            f'{category.get_kind_display().lower()}: {category}'
+            for category in categories
+            if word in category.search_text
+        ]
+        # One place is enough to explain the word.
+        reasons += [place for place in places[:1] if place not in reasons]
+    return reasons
 
 
 def summaries(bookcases):

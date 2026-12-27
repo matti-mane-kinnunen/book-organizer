@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest import mock, skipUnless
 
 import anthropic
+from anthropic.lib.credentials import WorkloadIdentityError
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -114,8 +115,12 @@ class ClaudeTests(SimpleTestCase):
         for error, text in [
             (anthropic.APIConnectionError(request=request), 'No connection'),
             (anthropic.AuthenticationError('x', response=mock.Mock(status_code=401), body=None),
-             'Not signed in'),
-            (TypeError('no sign-in'), 'could not be sent'),
+             'ant auth login'),
+            (WorkloadIdentityError('refresh failed', status_code=400), 'ant auth login'),
+            (WorkloadIdentityError('no refresh token'), 'ant auth login'),
+            (WorkloadIdentityError('refresh failed', status_code=503), 'did not answer'),
+            (TypeError('"Could not resolve authentication method."'), 'ant auth login'),
+            (TypeError('something else'), 'could not be sent'),
         ]:  # fmt: skip
             with self.subTest(text), mock.patch('anthropic.Anthropic') as client:
                 client.return_value.beta.messages.create.side_effect = error
@@ -143,8 +148,8 @@ class PhotoTestCase(TestCase):
         shelves = [{'top': n / 10, 'bottom': n / 10 + 0.1} for n in range(count)]
         return {'left': 0, 'right': 1, 'shelves': shelves}
 
-    def start(self, first, count, replace=()):
-        return photos.start_reading(self.photo(), self.layout(count), first, replace)
+    def start(self, first, count, replace=(), add=()):
+        return photos.start_reading(self.photo(), self.layout(count), first, replace, add)
 
     def ready(self, number, *items):
         reading = self.start(number, 1, {number})[0]
@@ -188,6 +193,21 @@ class StartTests(PhotoTestCase):
         photos.start_reading(photo, self.layout(1), 1)
         with self.assertRaisesMessage(photos.LayoutError, 'already been sent'):
             photos.start_reading(photo, self.layout(1), 2)
+
+    def test_a_frame_below_the_last_shelf_adds_a_shelf(self):
+        for first, count, add in [(5, 3, ()), (5, 4, {7}), (8, 1, {8}), (30, 2, {7, 31})]:
+            with self.subTest(first), self.assertRaisesMessage(photos.LayoutError, 'has 6 shelves'):
+                self.start(first, count, add=add)
+        self.assertEqual(self.bookcase.shelves.count(), 6)
+        readings = self.start(5, 3, add={7})
+        self.assertEqual([r.shelf.number for r in readings], [5, 6, 7])
+        self.assertEqual(self.bookcase.shelves.count(), 7)
+
+    def test_nothing_is_added_if_the_photo_is_not_sent(self):
+        services.place(Copy(title=Title.objects.create(name='A')), self.shelf(6))
+        with self.assertRaisesMessage(photos.LayoutError, 'Shelf 6 has 1 item already'):
+            self.start(6, 2, add={7})
+        self.assertEqual(self.bookcase.shelves.count(), 6)
 
     def test_nothing_is_replaced_without_asking(self):
         services.place(Copy(title=Title.objects.create(name='A')), self.shelf(2))
@@ -290,8 +310,11 @@ class PhotoPageTests(PhotoTestCase):
         self.assertContains(self.client.post(page, {'layout': 'x', 'first': 1}), 'Mark them again')
         layout = json.dumps(self.layout(2))
         self.assertContains(self.client.post(page, {'layout': layout, 'first': 6}), 'has 6 shelves')
-        response = self.client.post(page, {'layout': layout, 'first': 3}, follow=True)
-        self.assertContains(response, 'd-1, shelf 4')
+        self.assertContains(
+            self.client.post(page, {'layout': layout, 'first': 6, 'add': 'x'}), 'Mark them again'
+        )
+        response = self.client.post(page, {'layout': layout, 'first': 6, 'add': 7}, follow=True)
+        self.assertContains(response, 'd-1, shelf 7')
 
     def test_broken_photo_leaves_nothing_behind(self):
         response = self.upload(prepare=mock.Mock(side_effect=images.PhotoError('Not a photo')))

@@ -2,6 +2,137 @@
 
 What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
 
+## D29. The app knows the marks of publishers on the spines
+
+**Date:** 2026-12-27
+
+**Decision:** The app has a list of the marks and short names that publishers use on spines, such as ff for Faber, SKS for Suomalaisen Kirjallisuuden Seura and FSG for Farrar, Straus and Giroux. With it, the publisher on the spine is compared with the publishers in Finna, to find the ISBN and year (D1).
+
+**Why:** Finna has the full names, so books with only a mark never got an ISBN and year. The list filled in 29 books.
+
+**Alternatives considered:**
+- Only ignore "(ff)" after the name, and treat "&" and "and" as the same. The smallest change, but only 5 books.
+- Wait until the study is added, to see which marks turn up.
+- Leave it. Nothing in daily use depends on the ISBN.
+
+**Consequences:**
+- New marks must be added to the list in `catalogue/lookups.py`. `manage.py fill_in_editions` then fills in the books that are already in the catalogue.
+- If the title names an edition, such as "2nd Edition", the ISBN and year are left empty, because the only edition in Finna can be another one. *The Cyclist's Training Bible, 4th Edition* had got the ISBN of a 2018 edition this way.
+- Most books still have no ISBN: the publisher was not read, or it has several editions.
+
+## D28. The page of a book has a closed section with all stored library data
+
+**Date:** 2026-12-27
+
+**Decision:** Under "Looked up", the page of a book has the section "Library catalogue info", which is closed at first. It shows everything that is stored from Finna and Open Library: every record with its author, publisher, year, ISBN, language, library classes, genres and subjects.
+
+**Why:** Matti's request.
+
+**Consequences:**
+- Genres and subjects can now be seen here. Elsewhere they are still hidden (D18).
+- The records are often of other editions than Matti's copy, and the section says so.
+- A popular book can have dozens of records, so the section can be long.
+- Suggestions that are still to be checked are only on the lookup page, because they may be other books.
+
+## D27. Books with only the author's surname are listed apart on the author's page
+
+**Date:** 2026-12-27
+
+**Decision:** An author in a list of books is a link to a page with the author's books. Books that have only the surname as the author come after them, under the heading "Only the surname is known". The names in the catalogue are not changed.
+
+**Why:** Many spines have only the surname. The page of Haruki Murakami showed 4 books, and 7 more had only "Murakami".
+
+**Alternatives considered:**
+- Matti corrects the names by hand. The catalogue itself becomes right, but it is slow.
+- The app suggests full names, and Matti accepts each one. Also corrects the catalogue, but is the most to build and knows only the names already in it.
+- Leave it until the study is added.
+
+**Consequences:**
+- A common surname brings in books by others: *Bicycling Science* by another Wilson is on the page of Colin Wilson. The page says that this can happen.
+- The short names stay in the catalogue. They can still be corrected later.
+
+## D26. The search shows the shelf on a picture of the room
+
+**Date:** 2026-12-27
+
+**Decision:** The search shows on a picture of the room where a book is, to the shelf. Matti marks the bookcases on the picture: a click on each of the four corners, and then the lines between the shelves are dragged to their places.
+
+**Why:** Matti's idea. The exact place of the book is not needed; getting the shelf right is enough. Marking by hand is exact and free, and can be done again for any picture.
+
+**Alternatives considered:**
+- Claude finds the bookcases on the picture. Fewer clicks if it works, but untested, costs a little, and mistakes would still have to be corrected by hand.
+- Claude Code marks this one picture. The quickest, but every new picture or moved bookcase would need it again.
+
+**Consequences:**
+- Marking the living room takes 32 clicks and some dragging. The corridor needs a picture of its own.
+- Moving books changes nothing on the picture. If a bookcase or its boards are moved, it must be marked again.
+- If shelves are added to or removed from a bookcase, the whole bookcase is shown until its lines are checked.
+- The outline is drawn also where something is in front of the shelf, such as the sofa.
+- The pictures show the home, so they stay in the `data` folder, which is not in git. The backup has the marks but not the pictures, so the original must be kept (D22).
+
+## D25. Matches inside a longer word come last in the search
+
+**Date:** 2026-12-26
+
+**Decision:** The search first lists the books where every searched word starts a word in the title, author or categories. Books where a searched word is found only inside a longer word come after them, under the heading "Found inside a longer word", with the reason, such as "subject: hiukkasfysiikka".
+
+**Why:** Searching for SFY also found a book on quantum field theory, because its hidden subject word contains those letters. In Finnish such matches are often useful: "sota" should still find "talvisota".
+
+**Alternatives considered:**
+- Matching only the start of a word when the search has up to three letters. A smaller change, but "ilma" would still be mixed with "maailma", and "työ" would not find "kotityö".
+- Matching only the start of a word always. The shortest lists, but "sota" would not find "talvisota", and nothing would tell that something is left out.
+
+**Consequences:**
+- Nothing disappears from the results. Short searches can still give a long second list.
+- Genres and subjects are still hidden on the book's page (D18), but the search shows one when it is the reason.
+- A book in the first list shows no reason, even if the match is a hidden subject.
+
+## D24. No paid hosting for now
+
+**Date:** 2026-12-26
+
+**Decision:** The system is not put on a paid server for now. It keeps running on a Mac at home. This puts off the online part of D7.
+
+**Why:** About 100 euros a year is too much for one user. It would make sense if Matti develops other services with more users, which could share the cost.
+
+**Alternatives considered:**
+- A managed service, an own virtual server, or a search copy online. The prices and requirements found are in the backlog.
+
+**Consequences:**
+- The catalogue cannot be searched away from home, unless a computer at home is reached through a private network.
+- Sign-in, a photo tool that works without a Mac, and automatic backups to another place are not needed yet.
+
+## D23. The top of a bookcase is shelf 1 when it has books
+
+**Date:** 2026-12-26
+
+**Decision:** If there are books on top of a bookcase, the top is shelf 1 and the boards below it follow as 2, 3 and so on. If there are none, shelf 1 is the top board, as before (D4).
+
+**Why:** Matti's choice, and how A-4 was numbered. It is simple and works without building anything.
+
+**Alternatives considered:**
+- A separate name, "top". The numbers would always match the boards, but it needs building, and A-4 would have to be renumbered.
+
+**Consequences:**
+- The number of shelves in a bookcase includes the top when it has books.
+- If books are later put on top of a bookcase that is already numbered, such as b-1, every shelf number there has to shift by one. The app cannot do that yet: it adds shelves only at the bottom.
+
+## D22. Backups go to Google Drive by hand, photos stay in Google Photos
+
+**Date:** 2026-12-26
+
+**Decision:** Matti copies the catalogue's backups to Google Drive by hand. The original shelf photos stay on Matti's phone, which copies them to Google Photos. The app's backup does not include photos.
+
+**Why:** Matti's choice. Google Drive is safer than the Mac's own disk, and automatic saving there is probably not possible on this Mac.
+
+**Alternatives considered:**
+- An external disk, preferably with Time Machine. Automatic while it is connected and covers the photos too, but it needs a disk, which would probably be kept in the same home.
+- iCloud Drive. Automatic, but it is not available on this Mac now.
+
+**Consequences:**
+- The copy in Google Drive is only as new as the last time Matti made one.
+- If the Mac is lost, the catalogue can be restored, but the shelf pictures in the app are gone. They come back only by adding the photos and reading the shelves again, about $0.09 per shelf.
+
 ## D21. Claude also reads shelves that are photographed again
 
 **Date:** 2026-12-26
@@ -58,7 +189,7 @@ What we have decided, and why. Newest first. Only Matti's decisions go here; ope
 
 **Date:** 2026-12-26
 
-**Decision:** A book's category is its library class from Finna, shown with its Finnish name, such as "79.19 Pyöräily". Genres and subject words are stored and can be searched, but they are not shown.
+**Decision:** A book's category is its library class from Finna, shown with its Finnish name, such as "79.19 Pyöräily". Genres and subject words are stored and can be searched, but they are not shown. (Changed by D28: they are shown in a closed section on the page of the book.)
 
 **Why:** Matti's choice between three options, with results from b-1. The class was the tidiest: 155 of the 200 found books had one, usually exactly one.
 

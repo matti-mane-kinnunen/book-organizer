@@ -4,7 +4,12 @@
 <h1>{% if query %}“{{ query }}”{% else %}Search{% endif %}</h1>
 {% if page.object_list %}
 <p>{{ page.paginator.count }} found.</p>
-{% include 'catalogue/_copies.html' %}
+{% if best %}{% include 'catalogue/_copies.html' with copies=best %}{% endif %}
+{% if inside %}
+<h2>Found inside a longer word</h2>
+{% include 'catalogue/_copies.html' with copies=inside %}
+{% endif %}
+{% include 'catalogue/_pages.html' %}
 {% elif query %}
 <p>No book matches all of these words. Try fewer words, or only the author.</p>
 {% endif %}

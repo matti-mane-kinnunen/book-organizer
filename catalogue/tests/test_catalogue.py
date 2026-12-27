@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .. import services
 from ..models import Bookcase, Category, Copy, Room, Shelf, Title
-from ..text import clean_isbn, normalise
+from ..text import clean_isbn, normalise, split_authors
 
 
 class TextTests(SimpleTestCase):
@@ -26,6 +26,21 @@ class TextTests(SimpleTestCase):
         for wrong in ('978-0-306-40615-8', '0306406153', '123', 'abc'):
             with self.subTest(wrong), self.assertRaises(ValueError):
                 clean_isbn(wrong)
+
+    def test_split_authors(self):
+        for author, names in [
+            ('Paul Auster', ['Paul Auster']),
+            ('Allan Janik & Stephen Toulmin', ['Allan Janik', 'Stephen Toulmin']),
+            ('A. Aho, B. Ek ja C. Oja', ['A. Aho', 'B. Ek', 'C. Oja']),
+            ('Wong/Liu', ['Wong', 'Liu']),
+            ('Seneca; Juhana Torkki', ['Seneca', 'Juhana Torkki']),
+            ('Anders Sandberg', ['Anders Sandberg']),
+            ('N/A', ['N/A']),
+        ]:
+            with self.subTest(author):
+                parts = split_authors(author)
+                self.assertEqual([name for name, _ in parts], names)
+                self.assertEqual(''.join(name + separator for name, separator in parts), author)
 
 
 class CatalogueMixin:
@@ -198,7 +213,8 @@ class PageTests(CatalogueTestCase):
         copy = self.add('A & B', self.one, author='<b>x</b>')
         self.add('Loose')
         pages = [
-            reverse('home'), reverse('holding'), reverse('search') + '?q=a', reverse('search'),
+            reverse('home'), reverse('holding'), reverse('author'),
+            reverse('author') + '?name=<b>x</b>', reverse('search') + '?q=a', reverse('search'),
             reverse('bookcase_add'), reverse('book_add'), reverse('book_add') + '?shelf=zz',
             reverse('bookcase', args=[self.bookcase.pk]),
             reverse('bookcase_edit', args=[self.bookcase.pk]),
@@ -214,6 +230,88 @@ class PageTests(CatalogueTestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertNotContains(response, '<b>x</b>')
 
+    def test_letters_inside_a_longer_word_come_last(self):
+        zee = self.add('Quantum Field Theory', self.one, author='A. Zee')
+        zee.title.categories.add(Category.objects.create(kind='subject', name='hiukkasfysiikka'))
+        self.add('ajatus 75', self.one, author='SFY')
+        copies = list(services.search('sfy'))
+        self.assertEqual([(c.title.name, c.inside) for c in copies],
+                         [('ajatus 75', False), ('Quantum Field Theory', True)])  # fmt: skip
+        page = self.client.get(reverse('search'), {'q': 'SFY'}).content.decode()
+        places = [page.index(text) for text in (
+            '2 found', 'ajatus 75', 'Found inside a longer word', 'Quantum', 'subject: hiukkasfysiikka',
+        )]  # fmt: skip
+        self.assertEqual(places, sorted(places))
+        # Every word must start a word for a book to be among the first.
+        self.assertEqual([c.inside for c in services.search('zee sfy')], [True])
+        self.assertEqual(services.why_found(zee.title, 'zee sfy'), ['subject: hiukkasfysiikka'])
+        self.assertEqual([c.inside for c in services.search('zee hiukkas')], [False])
+        response = self.client.get(reverse('search'), {'q': 'zee'})
+        self.assertNotContains(response, 'inside a longer word')
+
+    def test_reason_shows_the_word_as_it_is_written(self):
+        talvi = self.add('Talvisodan ”jäämiehet”', self.one, author='Aino Hartikainen')
+        for query, reasons in [
+            ('sodan', ['title: Talvisodan']),
+            ('aamie', ['title: ”jäämiehet”']),
+            ('art sodan', ['author: Hartikainen', 'title: Talvisodan']),
+        ]:
+            with self.subTest(query):
+                self.assertEqual([c.inside for c in services.search(query)], [True])
+                self.assertEqual(services.why_found(talvi.title, query), reasons)
+
+    def test_author_links(self):
+        joint = self.add('Joint', self.one, author='Umberto Eco & Riitta Ek')
+        self.add('Loose', author='ECO')
+        economics = self.add('Economics', self.one, author='Ann Economou')
+        economics.title.categories.add(Category.objects.create(kind='subject', name='eco'))
+        self.add('No author', self.one)
+        eco = '<a href="/authors/?name=Umberto+Eco">Umberto Eco</a>'
+        for page in (
+            reverse('shelf', args=[self.one.pk]), reverse('title', args=[joint.title_id]),
+            reverse('search') + '?q=joint', reverse('author') + '?name=ek',
+        ):  # fmt: skip
+            with self.subTest(page):
+                response = self.client.get(page)
+                self.assertContains(response, eco)
+                self.assertContains(response, ' &amp; <a href="/authors/?name=Riitta+Ek">')
+        self.assertContains(self.client.get(reverse('holding')), 'name=ECO">ECO</a>')
+        for name, found in [
+            ('Eco', ['Joint', 'Loose']), ('Umberto Eco', ['Joint']), ('riitta ék', ['Joint']),
+            ('', []), ('&', []),
+        ]:  # fmt: skip
+            with self.subTest(name):
+                self.assertEqual([c.title.name for c in services.by_author(name)], found)
+
+    def test_books_with_only_the_surname_are_apart(self):
+        self.add('Norwegian Wood', self.one, author='Haruki Murakami')
+        self.add('Kafka', self.one, author='MURAKAMI')
+        self.add('Joint', self.one, author='Murakami & Ek')
+        self.add('Coin Locker Babies', self.one, author='Ryu Murakami')
+        self.add('First name', self.one, author='Haruki')
+        self.add('Dispossessed', self.one, author='Le Guin')
+        self.add('No author', self.one)
+        for name, found in [
+            ('Haruki Murakami', ['Joint', 'Kafka']), ('Ursula K. Le Guin', ['Dispossessed']),
+            ('Murakami', []), ('', []),
+        ]:  # fmt: skip
+            with self.subTest(name):
+                self.assertEqual([c.title.name for c in services.by_surname(name)], found)
+        page = self.client.get(reverse('author'), {'name': 'Haruki Murakami'}).content.decode()
+        places = [page.index(text) for text in (
+            '1 book.', 'Norwegian Wood', 'Only the surname is known', 'Joint', 'Kafka',
+        )]  # fmt: skip
+        self.assertEqual(places, sorted(places))
+        self.assertNotIn('Coin Locker', page)
+        response = self.client.get(reverse('author'), {'name': 'Murakami'})
+        self.assertNotContains(response, 'Only the surname')
+
+    def test_isbn_is_a_full_match(self):
+        copy = self.add('A', self.one)
+        copy.isbn = '9780306406157'
+        copy.save()
+        self.assertEqual([c.inside for c in services.search('978-0-306-40615-7')], [False])
+
     def test_long_search_has_pages(self):
         for n in range(101):
             self.add(f'Sarja {n}', self.one)
@@ -223,18 +321,37 @@ class PageTests(CatalogueTestCase):
         self.assertContains(self.client.get('/search/?q=sarja&page=2'), 'Page 2 of 2')
 
     def test_add_and_change_bookcase(self):
-        self.post('bookcase_add', label='d-1', room_name='Corridor', shelf_count=6)
+        self.post('bookcase_add', label='d-1', new_room='Corridor', shelf_count=6)
         bookcase = Bookcase.objects.get(label='d-1')
         self.assertEqual((bookcase.room.name, bookcase.shelves.count()), ('Corridor', 6))
         self.add('A', bookcase.shelves.get(number=6))
-        edit = {'label': 'd-9', 'room_name': 'Corridor'}
+        edit = {'label': 'd-9', 'room': bookcase.room_id}
         response = self.post('bookcase_edit', bookcase.pk, shelf_count=5, **edit)
         self.assertContains(response, 'Shelf 6 has books on it')
         self.assertEqual(Bookcase.objects.get(pk=bookcase.pk).label, 'd-1')
         self.post('bookcase_edit', bookcase.pk, shelf_count=7, **edit)
         bookcase.refresh_from_db()
         self.assertEqual((bookcase.label, bookcase.shelves.count()), ('d-9', 7))
-        self.assertEqual(Room.objects.count(), 1)
+        self.assertEqual((bookcase.room.name, Room.objects.count()), ('Corridor', 1))
+
+    def test_choose_a_room(self):
+        page = reverse('bookcase_add')
+        # Nothing to choose from yet.
+        self.assertNotContains(self.client.get(page), 'name="room"')
+        self.post('bookcase_add', label='a-1', new_room='Living room', shelf_count=1)
+        living = Room.objects.get()
+        # The room of the latest bookcase is chosen already.
+        chosen = f'<option value="{living.pk}" selected>Living room</option>'
+        self.assertContains(self.client.get(page), chosen, html=True)
+        self.post('bookcase_add', label='a-2', room=living.pk, shelf_count=1)
+        self.post('bookcase_add', label='a-3', new_room='living room', shelf_count=1)
+        self.assertEqual((Room.objects.count(), living.bookcases.count()), (1, 3))
+        self.post('bookcase_add', label='c-1', room=living.pk, new_room='Corridor', shelf_count=1)
+        self.assertEqual(Bookcase.objects.get(label='c-1').room.name, 'Corridor')
+        a2 = Bookcase.objects.get(label='a-2')
+        self.assertContains(self.client.get(reverse('bookcase_edit', args=[a2.pk])), chosen, html=True)
+        self.post('bookcase_edit', a2.pk, label='a-2', room='', shelf_count=1)
+        self.assertIsNone(Bookcase.objects.get(pk=a2.pk).room)
 
     def test_bookcase_with_books_is_not_removed(self):
         copy = self.add('A', self.one)

@@ -2,11 +2,86 @@
 
 A catalogue of the books at home: which books are on a shelf, and where a book is.
 
-Version 0.1 can read shelves from photos with Claude, and you check the list before it is saved. Books are then looked up in Finna and Open Library, and can also be added, moved and removed by hand. See [DECISIONS.md](DECISIONS.md) for what has been decided and why, and [BACKLOG.md](BACKLOG.md) for what is waiting.
+Version 0.1 can read shelves from photos with Claude, and you check the list before it is saved. Books are then looked up in Finna and Open Library, and can also be added, moved and removed by hand. See [DECISIONS.md](DECISIONS.md) for what has been decided and why, and [BACKLOG.md](BACKLOG.md) for what is waiting. [Where is that book?](blog-post.md) is a blog post about how the project came about.
+
+## Setting up your own copy
+
+This chapter is for you if you want to use the program for your own books. You should be able to open the Terminal app and paste commands into it, but you don't need to know Python. The program was made for one home, so expect a few rough edges.
+
+### What you need
+
+| What | What it is for | Without it |
+|---|---|---|
+| A Mac | Finding the shelves in a photo and cutting them out | Books can be added by hand and looked up, but photos don't work. Windows and Linux have not been tried. |
+| Apple's command line tools | Contain `git`, which copies the project, and the tool that builds the photo program | You cannot copy the project or use photos |
+| [uv](https://docs.astral.sh/uv/) | Installs Python and the two libraries the program uses, Django and `anthropic` | The program does not start |
+| A Claude Console account with credits, and the `ant` program for signing in | Reading the book spines | Everything else works, but you type the books in yourself |
+| An internet connection | Claude and the library databases | The catalogue and the search still work |
+
+It has been used only on a Mac with an Apple chip and macOS 27. You don't need Claude Code or a paid claude.ai plan.
+
+### What it costs
+
+Only reading the photos costs money, about $0.09 a shelf. The first 43 shelves, about 1,500 books, cost a little over four dollars. You pay with credits bought in the [Claude Console](https://platform.claude.com). They are [separate from a claude.ai subscription](https://support.claude.com/en/articles/9876003), although some plans include some. The price is shown before you send anything.
+
+### Steps
+
+1. **Install Apple's tools.** Open Terminal, paste this and accept the window that opens. If they are already installed, it says so.
+
+   ```bash
+   xcode-select --install
+   ```
+
+2. **Install uv.** Afterwards, close the Terminal window and open a new one, so that it finds the new command.
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+3. **Copy the project.** Press "Fork" at the top of this page on GitHub to get a copy of your own. Then download it to your Mac, with your GitHub name in place of `YOUR-NAME`. The second command goes into the project folder, and all later commands must be run there.
+
+   ```bash
+   git clone https://github.com/YOUR-NAME/book-organizer.git
+   ```
+
+   ```bash
+   cd book-organizer
+   ```
+
+4. **Start the program** with the two commands under [Start](#start). The first one also downloads Python and the libraries, so it takes a moment the first time. You can now add a bookcase and books by hand.
+
+5. **Set up Claude**, when you want to read photos. Create an account in the [Claude Console](https://platform.claude.com) and [buy credits](https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-api-usage) on its Billing page; a small amount is enough to begin with. Then install `ant` and sign in as told under [Sign in](#sign-in):
+
+   ```bash
+   curl -fsSL https://platform.claude.com/install/ant.sh | sh
+   ```
+
+6. **Try one shelf first**, and compare the list with the real books before you photograph the rest. [Reading shelves from photos](#reading-shelves-from-photos) tells how.
+
+### Good to know
+
+- **Your data stays out of GitHub.** The catalogue and the photos are in the `data` folder, which git ignores. A fork of a public project is public, so don't put photos, passwords or API keys anywhere else in the project folder.
+- **What is sent out:** the photos of the shelves you choose go to Anthropic, and titles and authors go to Finna and Open Library.
+- **Only for your own computer.** There is no sign-in, so don't make the page available to others or put it on a server as it is.
+- **It is made for a home in Finland.** Books are looked up first in Finna, the Finnish library search, and the categories are Finnish library classes with Finnish names. Finna also has many books in other languages, and Open Library is asked next, but it gives no categories. To use another library, change `catalogue/sources.py`. The time zone is in `config/settings.py`.
+- **Make backups.** Nothing is copied anywhere by itself. See [Data and backups](#data-and-backups).
+- **Getting a newer version:** press "Sync fork" on your GitHub page and make a backup. Then stop the program with Ctrl+C, run `git pull`, and start it again with both commands.
+- **You may change it.** The [license](LICENSE) is GPL 3.0: if you share a changed version, share its source code under the same license.
+
+### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `command not found: uv` or `ant` | Open a new Terminal window. If that doesn't help, install it again and read the last lines it prints. |
+| `can't open file` and `manage.py` | You are in another folder. Go to the project folder with `cd`. |
+| `That port is already in use` | The program is already running, perhaps in another Terminal window. Open http://localhost:8000. |
+| `no such table` | Run the first command under [Start](#start). |
+| "Apple's developer tools are missing" | Do step 1. |
+| "You are not signed in to Claude" | Sign in again. The sign-in ends from time to time. |
 
 ## Start
 
-You need [uv](https://docs.astral.sh/uv/). The first command creates or updates the catalogue, the second starts the page at http://localhost:8000.
+Run these in the project folder. The first command creates or updates the catalogue, the second starts the page at http://localhost:8000.
 
 ```bash
 uv run python manage.py migrate
@@ -21,7 +96,7 @@ There is no sign-in yet, so the page opens only on the same computer.
 ## Reading shelves from photos
 
 1. Add a bookcase with its number of shelves, then choose "Add a photo". Two or three shelves in one photo works best.
-2. Check the frames around the shelves, and which shelf is the first one. Nothing has been sent anywhere so far.
+2. Check the frames around the shelves, and which shelf is the first one. A frame below the last shelf adds a shelf to the bookcase. Nothing has been sent anywhere so far.
 3. "Read with Claude" sends the marked shelves to Anthropic. A shelf costs about $0.09 and takes about half a minute.
 4. Check the marked books, compare the list with the photo, and save.
 
@@ -42,17 +117,30 @@ This needs a Mac with Apple's developer tools (`xcode-select --install`), becaus
 Reading needs a Claude Console account, which is separate from claude.ai. The readings use the credits bought there.
 
 ```bash
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+ant auth login
 ```
+
+This opens the browser for signing in. `ant` is [Anthropic's command line program](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). If you already use an API key, you can set `ANTHROPIC_API_KEY` instead.
 
 ## Looking books up
 
 New books are looked up by themselves after they are saved. "Open the lookup" on the first page shows how it is going, and starts it for older books.
 
 - Finna is asked first, then Open Library. Both are free. Only titles and authors are sent, and the numbers of library classes to Finto for their names.
-- A found book gets its library class as the category, and its language if it was missing. Finna's genres and subject words are not shown, but the search finds books by them. The ISBN and year are added only if the publisher on the spine has a single edition. Nothing you have entered is replaced.
+- A found book gets its library class as the category, and its language if it was missing. The search also finds books by Finna's genres and subject words. They are shown only under "Library catalogue info" on the page of the book, with everything else that was found. The ISBN and year are added only if the publisher on the spine has a single edition. Marks such as ff and SKS are understood; the list is in `catalogue/lookups.py`, and after adding a mark, `uv run python manage.py fill_in_editions` fills in older books. Nothing you have entered is replaced.
 - If the title or author differs, or the spine has no author, the lookup page shows suggestions to choose from.
 - After you correct a title or an author, the book is looked up again.
+
+## Books of an author
+
+In the lists of books, a click on an author shows all books of that author. Each of several authors has their own link. Books that have only the surname on the spine are listed last, under "Only the surname is known", and some of them may be by another author with the same name.
+
+## Seeing the place on a picture
+
+"Add a room picture" on the first page takes a picture of a room. Choose a bookcase, click its four corners, and drag the lines to the shelf boards. If the top is counted as shelf 1, include the books on it. After saving, the search and the page of a book show the shelf on the picture, and a click makes it larger.
+
+- If a bookcase is on more than one picture, the one where it is largest is used.
+- After the number of shelves changes, the whole bookcase is shown until you open the picture, choose the bookcase and save its lines again.
 
 ## Data and backups
 
@@ -76,11 +164,12 @@ uv run python manage.py test
 - `catalogue/services.py`: moving books, search, shelf summaries, backup
 - `catalogue/photos.py`: from a photo to an approved shelf
 - `catalogue/compare.py`: which books of a new list are still here, moved, new or not seen
+- `catalogue/pictures.py`: where the shelves are on the pictures of rooms
 - `catalogue/images.py` and `mac/shelfphoto.swift`: finding and cutting shelves, only on a Mac
 - `catalogue/claude.py`: the request to Claude
 - `catalogue/jobs.py`: reading in the background
 - `catalogue/lookups.py`: looking books up in the background, and using the answers
 - `catalogue/sources.py`: the requests to Finna, Open Library and Finto
 - `catalogue/matching.py`: when a catalogue's book is the same as the one on the spine
-- `catalogue/views.py`, `photo_views.py`, `lookup_views.py`, `forms.py`, `templates`, `static`: the pages
+- `catalogue/views.py`, `photo_views.py`, `picture_views.py`, `lookup_views.py`, `forms.py`, `templates`, `static`: the pages
 - `accounts`: the user accounts, not used yet

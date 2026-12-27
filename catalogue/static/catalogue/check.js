@@ -67,12 +67,12 @@ function draw() {
   layout.shelves.forEach((shelf, i) => {
     const number = Number(first.value) + i
     const exists = number in data.states
-    const name = exists ? `${data.bookcase}, shelf ${number}` : 'No such shelf'
+    const name = `${data.bookcase}, shelf ${number}`
 
     const frame = document.createElement('div')
     frame.className = `frame${i % 2 ? ' other' : ''}`
     const label = document.createElement('span')
-    label.textContent = name
+    label.textContent = exists ? name : `${name} (new)`
     frame.append(label, ...['top', 'bottom', 'left', 'right'].map((side) => handle(shelf, side, name)))
     stage.append(frame)
     frames.push(frame)
@@ -81,6 +81,15 @@ function draw() {
     const title = document.createElement('strong')
     title.textContent = name
     row.append(title)
+    if (!exists) {
+      const note = document.createElement('span')
+      note.textContent = `New shelf. ${data.bookcase} now has ${Object.keys(data.states).length}, so this one is added when you send the photo.`
+      const add = document.createElement('input')
+      add.type = 'hidden'
+      add.name = 'add'
+      add.value = number
+      row.append(note, add)
+    }
     if (data.states[number]) {
       const choice = document.createElement('label')
       const box = document.createElement('input')

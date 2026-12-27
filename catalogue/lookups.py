@@ -1,6 +1,7 @@
 """Looking books up in Finna and Open Library in the background (D2, D11, D17)."""
 
 import logging
+import re
 import threading
 import time
 from collections import Counter
@@ -17,6 +18,7 @@ Status = Lookup.Status
 Kind = Category.Kind
 
 SUGGESTIONS = 6
+SOURCES = {'finna': 'Finna', 'openlibrary': 'Open Library'}
 _lock = threading.Lock()
 _running = False
 
@@ -159,15 +161,28 @@ def fill_in(lookup):
         title.author = _author_of(records[0])
     title.save()
     title.categories.set(_categories(records))
-    for copy in title.copies.all():
-        edition = _edition(copy, records)
+    fill_in_editions(lookup)
+
+
+def fill_in_editions(lookup):
+    """Add the ISBN and year to the copies that have neither. Return the copies that got them."""
+    filled = []
+    for copy in lookup.title.copies.all():
+        edition = _edition(copy, lookup.records)
         if edition and not copy.isbn and not copy.year:
             copy.isbn, copy.year = edition
             copy.save()
+            filled.append(copy)
+    return filled
 
 
 def _edition(copy, records):
-    """The ISBN and year, if the publisher on the spine has only one edition of the book (D1)."""
+    """The ISBN and year, if the publisher on the spine has only one edition of the book (D1).
+
+    If the title tells which edition it is, the only one in Finna can still be another (D29).
+    """
+    if EDITION_WORDS & set(normalise(copy.title.name).split()):
+        return None
     publisher = _publisher_words(copy.publisher)
     if not publisher:
         return None
@@ -185,7 +200,10 @@ def _edition(copy, records):
 
 
 def _publisher_words(text):
-    return set(normalise(text).split()) - {'books', 'press', 'kustannus', 'publishing', 'oy'}
+    """The words that tell publishers apart. 'ff' and 'Faber and Faber (ff)' are both {'faber'}."""
+    name = normalise(re.sub(r'\([^)]*\)', ' ', text))
+    name = normalise(PUBLISHER_MARKS.get(name, name))
+    return set(name.split()) - COMMON_WORDS
 
 
 def _categories(records):
@@ -226,6 +244,34 @@ def learn_class_names(records):
             category, _ = Category.objects.get_or_create(kind=Kind.LIBRARY_CLASS, code=code)
             category.name = name[:200]
             category.save()
+
+
+def details(lookup):
+    """All that is stored about each record, as rows to show: [('Publisher', 'Picador'), ...]."""
+    codes = {code for record in lookup.records for code in record.get('classes', [])}
+    classes = Category.objects.filter(kind=Kind.LIBRARY_CLASS, code__in=codes)
+    names = {category.code: str(category) for category in classes}
+    found = []
+    for record in lookup.records:
+        rows = [
+            ('Other title', record['titles'][1:]),
+            ('Author', record['authors']),
+            ('Publisher', record['publishers']),
+            ('Year', [record.get('year')]),
+            ('ISBN', [record.get('isbn')]),
+            ('Language', [LANGUAGES.get(code, code) for code in record['languages']]),
+            ('Library class', [names.get(code, code) for code in record.get('classes', [])]),
+            ('Genre', record.get('genres', [])),
+            ('Subject', record.get('subjects', [])),
+        ]
+        rows = [(label, '; '.join(str(v) for v in values if v)) for label, values in rows]
+        found.append({
+            'title': record['titles'][0],
+            'url': record['url'],
+            'source': SOURCES[record['source']],
+            'rows': [(label, text) for label, text in rows if text],
+        })  # fmt: skip
+    return found
 
 
 def _author_of(record):
@@ -302,6 +348,20 @@ def leave(lookup):
     lookup.save()
 
 
+COMMON_WORDS = {'books', 'press', 'kustannus', 'publishing', 'oy', 'and', 'ja'}
+EDITION_WORDS = {'edition', 'painos', 'upplaga', 'auflage'}
+# Marks and short names on the spines, as normalise() writes them, and the publisher in Finna (D29).
+# After an addition, run `manage.py fill_in_editions` for the books that are already here.
+PUBLISHER_MARKS = {
+    '4th': 'Fourth Estate', 'atp': 'Absolute Truth Press', 'btl': 'Between the Lines',
+    'd q': 'Drawn & Quarterly', 'dtv': 'Deutscher Taschenbuch Verlag', 'fb': 'Fantagraphics Books',
+    'ff': 'Faber', 'flp': 'Foreign Languages Press', 'fsg': 'Farrar, Straus, Giroux',
+    'jm': 'John Murray', 'kiwi': 'Kiepenheuer & Witsch', 'm s': 'McClelland & Stewart',
+    'nyrb': 'New York Review Books', 'p': 'Profile Books',
+    'sks': 'Suomalaisen Kirjallisuuden Seura', 'sls': 'Svenska litteratursällskapet i Finland',
+    'uqp': 'University of Queensland Press', 'vapk': 'Valtion painatuskeskus',
+    'velo press': 'VeloPress', 'w n': 'Weidenfeld & Nicolson',
+}  # fmt: skip
 # The languages of the books in the first trials. Others are shown with their three-letter code.
 LANGUAGES = {
     'fin': 'Finnish', 'swe': 'Swedish', 'eng': 'English', 'ger': 'German', 'fre': 'French',

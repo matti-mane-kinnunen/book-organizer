@@ -3,6 +3,7 @@ import json
 import urllib.error
 from unittest import mock
 
+from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -185,6 +186,36 @@ class LookupTests(LookupTestCase):
         self.assertEqual({str(c) for c in title.categories.all()}, {'84.2 Romaanit', '85', 'romaanit', 'Helsinki'})
         self.open_library.assert_not_called()
 
+    def test_book_page_shows_everything_that_is_stored(self):
+        title = Title.objects.create(name='Lang', author='Kjell Westö')
+        address = reverse('title', args=[title.pk])
+        self.assertNotContains(self.client.get(address), 'Library catalogue info')
+        Category.objects.create(kind='class', code='84.2', name='Kertomakirjallisuus')
+        genre = Category.objects.create(kind='genre', name='romaanit')
+        title.categories.add(genre)
+        lookup = Lookup.objects.create(title=title, status=Status.FOUND, records=[
+            record('Lang : romaani', 'Westö, Kjell', year=2002, isbn='9511182571', languages=['fin'],
+                   publishers=['Otava'], classes=['84.2', '99'], genres=['romaanit'],
+                   subjects=['rakkaus', '<b>rikos</b>']),
+            record('Lang', 'Westö, Kjell', source='openlibrary', titles=['Lang', 'Lang 2']),
+        ])  # fmt: skip
+        first, second = lookups.details(lookup)
+        self.assertEqual(first['rows'], [
+            ('Author', 'Westö, Kjell'), ('Publisher', 'Otava'), ('Year', '2002'),
+            ('ISBN', '9511182571'), ('Language', 'Finnish'),
+            ('Library class', '84.2 Kertomakirjallisuus; 99'), ('Genre', 'romaanit'),
+            ('Subject', 'rakkaus; <b>rikos</b>'),
+        ])  # fmt: skip
+        self.assertEqual((second['source'], second['rows']),
+                         ('Open Library', [('Other title', 'Lang 2'), ('Author', 'Westö, Kjell')]))  # fmt: skip
+        response = self.client.get(address)
+        for text in ('Library catalogue info', '2 records', '9511182571', '<dt>Genres</dt>'):
+            self.assertContains(response, text)
+        self.assertNotContains(response, '<b>rikos</b>')
+        # Suggestions may be other books, so they are only on the lookup page.
+        Lookup.objects.update(status=Status.CHECK)
+        self.assertNotContains(self.client.get(address), 'Library catalogue info')
+
     def test_open_library_is_asked_next(self):
         self.finna.return_value = [record('Secrets', 'Other, Ann')]
         self.open_library.return_value = [record('Secrets', 'Nuruddin Farah', source='openlibrary')]
@@ -228,6 +259,34 @@ class LookupTests(LookupTestCase):
                 self.finna.return_value = records
                 copy = self.look_up('A', 'Bee', publisher=publisher).copies.get()
                 self.assertEqual((copy.isbn, copy.year), expected)
+
+    def test_marks_of_publishers(self):
+        for spine, other, same in [
+            ('ff', 'Faber & Faber Ltd', True), ('Faber and Faber (ff)', 'Faber & Faber', True),
+            ('SKS', 'Suomalaisen Kirjallisuuden Seura', True), ('W&N', 'Weidenfeld & Nicolson', True),
+            ('Velo Press', 'VeloPress', True), ('VeloPress', 'Velo Press', True),
+            ('P', 'Kustannusliike Parkko', False), ('ff', 'Picador', False), ('(ff)', 'Faber', False),
+        ]:  # fmt: skip
+            with self.subTest(spine):
+                words = lookups._publisher_words(spine)
+                self.assertEqual(bool(words) and words <= lookups._publisher_words(other), same)
+
+    def test_editions_of_books_that_are_already_here(self):
+        records = [record('A', isbn='9780306406157', year=1999, publishers=['Faber & Faber'])]
+        for name, publisher, year in [
+            ('A', 'ff', None), ('B, 2nd Edition', 'ff', None), ('C', 'ff', 2001), ('D', 'P', None),
+        ]:  # fmt: skip
+            title = Title.objects.create(name=name)
+            Copy.objects.create(title=title, publisher=publisher, year=year)
+            Lookup.objects.create(title=title, status=Status.FOUND, records=records)
+        for count in (1, 0):
+            out = io.StringIO()
+            call_command('fill_in_editions', stdout=out)
+            self.assertIn(f'{count} filled in.', out.getvalue())
+        self.assertEqual(
+            list(Copy.objects.order_by('title__name').values_list('isbn', 'year')),
+            [('9780306406157', 1999), ('', None), ('', 2001), ('', None)],
+        )
 
     def test_refused_batch_is_split(self):
         titles = [Title.objects.create(name=name, author='Bee') for name in 'GHIJ']
@@ -356,7 +415,10 @@ class LookupPageTests(LookupTestCase):
         self.title.categories.add(category)
         response = self.client.get(self.title.get_absolute_url())
         self.assertContains(response, '68.2 Ruoanvalmistus')
-        self.assertNotContains(response, 'keittokirjat')
+        # The genre is only in the section that is closed at first (D28).
+        before, inside = response.content.decode().split('<details')
+        self.assertNotIn('keittokirjat', before)
+        self.assertIn('keittokirjat', inside)
         # A genre is hidden, but finds the book.
         self.assertContains(self.client.get(reverse('search'), {'q': 'keittokirjat'}), 'Kotiruoka')
         response = self.client.get(category.get_absolute_url())

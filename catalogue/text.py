@@ -19,6 +19,19 @@ def normalise(text):
     return ' '.join(re.sub(r'[^\w]+', ' ', plain).split())
 
 
+def split_authors(author):
+    """The names in an author field, each with the separator that follows it.
+
+    'Allan Janik & Stephen Toulmin' -> [('Allan Janik', ' & '), ('Stephen Toulmin', '')]
+    """
+    parts = re.split(r'(\s*[,;&/]\s*|\s+(?:and|ja)\s+)', author)
+    names, separators = parts[::2], [*parts[1::2], '']
+    # 'N/A' is not two authors.
+    if any(len(name) == 1 for name in names):
+        return [(author, '')]
+    return list(zip(names, separators, strict=True))
+
+
 def clean_isbn(text):
     """Return the ISBN without spaces and hyphens, or raise ValueError if it is wrong."""
     isbn = re.sub(r'[\s\-‐–]', '', text).upper()

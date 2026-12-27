@@ -1,0 +1,11 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}Add a room picture{% endblock %}
+{% block content %}
+<h1>Add a room picture</h1>
+<p>You mark the bookcases on the next page. After that the search shows on the picture where a book is. The picture stays on this computer.</p>
+<form method="post" enctype="multipart/form-data" class="fields">
+  {% csrf_token %}
+  {{ form.as_div }}
+  <p><button>Add the picture</button> <a class="button quiet" href="{% url 'home' %}">Cancel</a></p>
+</form>
+{% endblock %}

@@ -4,18 +4,19 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 
 ## Tasks
 
-- [ ] Matti: go through the 14 books to check and the 16 not found on the lookup page (D11).
-- [ ] Matti: try photographing a saved shelf again (D19–D21). It has been tested with an older photo of b-1, but not yet with a new reading by Claude.
+- [ ] Matti: go through the books to check and the ones not found on the lookup page (D11).
+- [ ] Photographing again (D19): a book that is taken off completely, and a new book, have not been tried with a real photo yet.
 - [ ] Matti: name the bookcases outside the living room and the corridor, such as the one in photo 7791 (D4).
-- [ ] Matti: photograph c-1 and c-2 again, two or three shelves per photo (D15). They have seven shelves each in one photo.
+- [ ] Matti: take better photos of c-1 and c-2, two or three shelves per photo (D15), planned for 2026-12-28. The present photos work reasonably. On 2026-12-27 shelves 5 and 6 of c-2 had no books in the catalogue yet.
 - [ ] Matti: take the middle photo of d-2 again. It cuts off the first book on shelf 4.
 - [ ] Improve the shelf finder: it misses some boards and often the sides, so the frames must be corrected by hand. White and dark boards are untested.
 - [ ] Check that Claude tells magazines, maps and notebooks from books (D13). On a-1 and b-1 it marked 4 magazines, 2 maps and 2 notebooks. Matti removed the ones that could not be read, and has not said whether the rest were right.
 
 ## Design questions for the first version (D8)
 
-- [ ] Whether to require sign-in on the home network (D10). Without it, anyone on the network can change the catalogue. Until this is decided, the page opens only on the Mac itself, not on a phone.
-- [ ] Where backups are kept, and whether they include the photos. They are now on the same disk as the catalogue, without the photos.
+- [ ] Using the page from the phone on the home network has been put aside: Matti does not find it so useful, because the Mac must be on and awake (2026-12-26). Going online is looked at instead.
+- [ ] How to remember to copy the backups to Google Drive (D22).
+- [ ] The backup command shows a long technical error if the disk or folder it is given does not exist.
 - [ ] How slow work runs in the background (D10). For now it runs inside the web page's own program, which is the simplest way. If the program stops, unfinished shelves must be started again and may be paid for twice.
 - [ ] What replaces the photo tool when the system goes online (D7). It works only on a Mac.
 - [ ] Whether to check every book on the first few shelves, to see if Claude's confident readings hold up (Claude's suggestion, D11).
@@ -24,14 +25,22 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 - [ ] When a shelf is photographed again, a title that only resembles a book of the same shelf is taken as that book without asking, unless they differ a lot (Claude's choice, D20). On b-1 that would have saved about 50 questions, and all the matches looked right to Claude.
 - [ ] What to do with an "Unknown book" when a new photo makes it readable. For now it goes to the holding shelf and the readable one is added as new. There are none in the catalogue at the moment.
 - [ ] Whether to warn that the count may be wrong when many books on a shelf are unclear (Claude's suggestion, D14).
-- [ ] What to call the top of a bookcase when books are kept there, as on a-3 and a-4.
 - [ ] How to handle books whose spines are not visible.
 - [ ] Whether to try one bookcase from start to finish before photographing the whole library (Claude's suggestion).
 - [ ] Whether shelf photos belong in the GitHub repository. `photos/` is not committed at the moment.
 
 ## Later, after the first version
 
-- [ ] Going online (D7): where to host, sign-in, security, backups, and how photos are read when the Mac is not the server.
+- [ ] Showing on the picture also roughly how far along the shelf the book is (D26). The order of the books is known, but not their thickness.
+- [ ] Adding a shelf at the top or in the middle of a numbered bookcase, so that the others shift by one (D23). Needed only if books are put on top of a bookcase that had none there.
+- [ ] Using the catalogue on Matti's own MacBook at home: a search-only copy there, or the main catalogue there and the copy on this one. Decide which, and how the copy is brought over.
+- [ ] Going online (D7), put off by D24 until there are more users or services to share the cost. Looked at on 2026-12-26. Prices are without VAT where the page says so, and must be checked again before ordering.
+  - A managed service: Fly.io 1 GB in Frankfurt $7.73 and disk $0.15 per GB a month, Render 512 MB $7 and disk $0.25 per GB.
+  - An own virtual server: UpCloud from about 3 euros (not checked on its own page), Hetzner CX23 5.99 euros, not available when checked.
+  - PythonAnywhere, 10 euros: does not allow background threads, which the readings and lookups use.
+  - A small computer at home, reached through a private network such as Tailscale.
+  - Or only a search copy online, while photos are still read on the Mac.
+  - Needed in every case where photos are read online: sign-in, a replacement for the Mac's photo tool, background work that survives a restart, settings for public use, automatic backups, and a Claude API key with a spending limit.
 - [ ] Chat with Claude on top of the catalogue, for vague questions.
 - [ ] Highlighting a book in the shelf photo.
 
@@ -41,6 +50,10 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
   - Same shelves: of 238 items, 217 were recognised as still there, 1 was taken as new, and 21 were not seen. The photo had 25 spines without a readable title. Claude saw no wrong matches.
   - As if every book had moved to another shelf: 169 were moved without asking, all correctly. 48 were asked about, with the right book first in 47.
   - The Mac's recognition is no longer needed for this (D21).
+- Matti's first real try of photographing again (2026-12-26): b-1 shelves 1 and 2 in one photo, $0.15.
+  - Matti moved three books from shelf 1 to shelf 2 and two the other way. All five moved correctly, nothing was duplicated, and the holding shelf was empty afterwards.
+  - Of the 71 books, 68 were read with the same title as in the catalogue. Two titles could not be read (*Keisarinna Wu* and *G*), and "Lietua" is misspelled in the catalogue: Claude now read "Liettua".
+  - Matti: "The books moved as they should. It was easy to use."
 - Lookup trial on b-1 (2026-12-26, 235 titles, on a copy of the catalogue):
   - Found: 206 titles (88%), about 173 in Finna and 33 in Open Library. To check: 17, of which 13 have no author on the spine. Not found: 12.
   - Claude read through the matches whose names were not identical, and found no wrong ones. Matti has not checked them.

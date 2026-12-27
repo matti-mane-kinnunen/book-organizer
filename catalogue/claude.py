@@ -5,6 +5,7 @@ import json
 from dataclasses import dataclass
 
 import anthropic
+from anthropic.lib.credentials import WorkloadIdentityError
 from django.conf import settings
 
 from .models import Title
@@ -31,6 +32,12 @@ def _list_of(fields):
 SCHEMA = _list_of({'books': {'type': 'array', 'items': _list_of(FIELDS)}})
 
 
+SIGN_IN = (
+    'You are not signed in to Claude, or the sign-in has ended. Write "ant auth login" in the '
+    'terminal and sign in. Then press "Try again" here.'
+)
+
+
 class ReadingError(Exception):
     """The shelf was not read. The text can be shown to the user."""
 
@@ -50,13 +57,20 @@ def read_shelf(pieces):
     except anthropic.APIConnectionError:
         raise ReadingError('No connection to Claude. Check the internet connection.') from None
     except (anthropic.AuthenticationError, anthropic.CredentialsError):
-        raise ReadingError('Not signed in to the Claude API. See "Sign in" in the README.') from None
+        raise ReadingError(SIGN_IN) from None
+    except WorkloadIdentityError as error:
+        # Renewing the sign-in failed. A server error passes, anything else needs a new sign-in.
+        if (error.status_code or 0) >= 500:
+            raise ReadingError('The Claude sign-in did not answer. Try again in a minute.') from error
+        raise ReadingError(SIGN_IN) from None
     except anthropic.RateLimitError:
         raise ReadingError('Claude is getting too many requests. Try again in a minute.') from None
     except anthropic.APIStatusError as error:
         raise ReadingError(f'Claude answered with an error: {error.message}'[:500]) from error
     except (anthropic.AnthropicError, TypeError) as error:
-        # The client raises these before sending, for example when it finds no sign-in at all.
+        # The client raises these before sending. It has no own error for a missing sign-in.
+        if 'authentication method' in str(error):
+            raise ReadingError(SIGN_IN) from None
         raise ReadingError(f'The request could not be sent: {error}'[:500]) from error
     return parse(response)
 

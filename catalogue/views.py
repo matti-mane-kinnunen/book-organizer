@@ -4,9 +4,9 @@ from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import lookups, services
+from . import lookups, pictures, services
 from .forms import BookcaseForm, CopyForm, NewBookForm, ShelfForm, TitleForm
-from .models import Bookcase, Category, Copy, Lookup, Room, Shelf, Title
+from .models import Bookcase, Category, Copy, Lookup, Picture, Shelf, Title
 
 
 TO_CHECK = [Lookup.Status.CHECK, Lookup.Status.MISSING, Lookup.Status.FAILED]
@@ -19,6 +19,7 @@ def home(request):
         bookcase.summary = summaries[bookcase.pk]
     return render(request, 'catalogue/home.html', {
         'bookcases': bookcases,
+        'pictures': Picture.objects.annotate(marked=Count('outlines')),
         'title_count': Title.objects.count(),
         'copy_count': Copy.objects.count(),
         'holding_count': Copy.objects.filter(shelf=None).count(),
@@ -30,7 +31,16 @@ def home(request):
 def search(request):
     query = request.GET.get('q', '').strip()
     page = Paginator(services.search(query), 100).get_page(request.GET.get('page'))
-    return render(request, 'catalogue/search.html', {'query': query, 'page': page})
+    best, inside = [], []
+    for copy in pictures.add_places(list(page)):
+        if copy.inside:
+            copy.reasons = services.why_found(copy.title, query)
+            inside.append(copy)
+        else:
+            best.append(copy)
+    return render(request, 'catalogue/search.html', {
+        'query': query, 'page': page, 'best': best, 'inside': inside,
+    })  # fmt: skip
 
 
 def category(request, pk):
@@ -39,6 +49,17 @@ def category(request, pk):
     copies = copies.order_by('title__author', 'title__name', 'pk')
     page = Paginator(copies, 100).get_page(request.GET.get('page'))
     return render(request, 'catalogue/category.html', {'category': category, 'page': page})
+
+
+def author(request):
+    name = request.GET.get('name', '').strip()
+    page = Paginator(services.by_author(name), 100).get_page(request.GET.get('page'))
+    return render(request, 'catalogue/author.html', {
+        'name': name,
+        'page': page,
+        # After the last of the author's own books.
+        'surname_only': [] if page.has_next() else services.by_surname(name),
+    })  # fmt: skip
 
 
 def holding(request):
@@ -64,10 +85,7 @@ def bookcase_edit(request, pk=None):
     form = BookcaseForm(request.POST or None, instance=bookcase)
     if form.is_valid():
         return redirect(form.save())
-    return _form(
-        request, form, f'Edit {bookcase}' if bookcase else 'Add a bookcase',
-        back=bookcase, rooms=Room.objects.all(),
-    )  # fmt: skip
+    return _form(request, form, f'Edit {bookcase}' if bookcase else 'Add a bookcase', back=bookcase)
 
 
 def bookcase_delete(request, pk):
@@ -104,14 +122,19 @@ def shelf_edit(request, pk):
 
 def title(request, pk):
     title = get_object_or_404(Title, pk=pk)
+    lookup = Lookup.objects.filter(title=title).first()
+    found = lookup and lookup.status == Lookup.Status.FOUND
     return render(request, 'catalogue/title.html', {
         'title': title,
-        'copies': title.copies.select_related('shelf__bookcase').prefetch_related(
-            'moves__shelf__bookcase'
-        ),
-        # Genres and subjects are only for searching (D18).
+        'copies': pictures.add_places(list(
+            title.copies.select_related('shelf__bookcase').prefetch_related('moves__shelf__bookcase')
+        )),
+        # Genres and subjects are for searching (D18), and shown only with the records (D28).
         'classes': title.categories.filter(kind=Category.Kind.LIBRARY_CLASS),
-        'lookup': Lookup.objects.filter(title=title).first(),
+        'genres': title.categories.filter(kind=Category.Kind.GENRE),
+        'subjects': title.categories.filter(kind=Category.Kind.SUBJECT),
+        'lookup': lookup,
+        'records': lookups.details(lookup) if found else [],
     })  # fmt: skip
 
 
@@ -208,8 +231,8 @@ def _number(text):
     return int(text) if text and text.isascii() and text.isdigit() and len(text) < 19 else None
 
 
-def _form(request, form, heading, back=None, **context):
-    context |= {'form': form, 'heading': heading, 'back': back}
+def _form(request, form, heading, back=None):
+    context = {'form': form, 'heading': heading, 'back': back}
     return render(request, 'catalogue/form.html', context)
 
 
