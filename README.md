@@ -54,6 +54,13 @@ New books are looked up by themselves after they are saved. "Open the lookup" on
 - If the title or author differs, or the spine has no author, the lookup page shows suggestions to choose from.
 - After you correct a title or an author, the book is looked up again.
 
+## Seeing the place on a picture
+
+"Add a room picture" on the first page takes a picture of a room. Choose a bookcase, click its four corners, and drag the lines to the shelf boards. If the top is counted as shelf 1, include the books on it. After saving, the search and the page of a book show the shelf on the picture, and a click makes it larger.
+
+- If a bookcase is on more than one picture, the one where it is largest is used.
+- After the number of shelves changes, the whole bookcase is shown until you open the picture, choose the bookcase and save its lines again.
+
 ## Data and backups
 
 Everything is in the `data` folder, which is not in git. "Back up now" on the front page, or this command, saves a copy of the catalogue in `data/backups`. The photos in `data/photos` are not included:
@@ -76,11 +83,12 @@ uv run python manage.py test
 - `catalogue/services.py`: moving books, search, shelf summaries, backup
 - `catalogue/photos.py`: from a photo to an approved shelf
 - `catalogue/compare.py`: which books of a new list are still here, moved, new or not seen
+- `catalogue/pictures.py`: where the shelves are on the pictures of rooms
 - `catalogue/images.py` and `mac/shelfphoto.swift`: finding and cutting shelves, only on a Mac
 - `catalogue/claude.py`: the request to Claude
 - `catalogue/jobs.py`: reading in the background
 - `catalogue/lookups.py`: looking books up in the background, and using the answers
 - `catalogue/sources.py`: the requests to Finna, Open Library and Finto
 - `catalogue/matching.py`: when a catalogue's book is the same as the one on the spine
-- `catalogue/views.py`, `photo_views.py`, `lookup_views.py`, `forms.py`, `templates`, `static`: the pages
+- `catalogue/views.py`, `photo_views.py`, `picture_views.py`, `lookup_views.py`, `forms.py`, `templates`, `static`: the pages
 - `accounts`: the user accounts, not used yet

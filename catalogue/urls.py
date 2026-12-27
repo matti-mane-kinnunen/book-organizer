@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import lookup_views, photo_views, views
+from . import lookup_views, photo_views, picture_views, views
 
 urlpatterns = [
     path('', views.home, name='home'),
@@ -21,6 +21,11 @@ urlpatterns = [
     path('readings/<int:pk>/', photo_views.reading, name='reading'),
     path('readings/<int:pk>/image/', photo_views.reading_image, name='reading_image'),
     path('readings/<int:pk>/retry/', photo_views.reading_retry, name='reading_retry'),
+    path('pictures/add/', picture_views.picture_add, name='picture_add'),
+    path('pictures/<int:pk>/', picture_views.picture, name='picture'),
+    path('pictures/<int:pk>/image/', picture_views.picture_image, name='picture_image'),
+    path('pictures/<int:pk>/remove/', picture_views.picture_delete, name='picture_delete'),
+    path('copies/<int:pk>/where/', picture_views.copy_where, name='copy_where'),
     path('lookups/', lookup_views.lookup_list, name='lookups'),
     path('lookups/start/', lookup_views.lookup_start, name='lookup_start'),
     path('lookups/<int:pk>/choose/', lookup_views.lookup_choose, name='lookup_choose'),

@@ -16,6 +16,17 @@
 {% empty %}
 <p>No bookcases yet. Start by adding one, such as b-1 with 7 shelves.</p>
 {% endfor %}
+{% if bookcases %}
+<h2>Room pictures</h2>
+<ul class="list">
+  {% for picture in pictures %}
+  <li><a href="{{ picture.get_absolute_url }}"><strong>{{ picture }}</strong></a> {% if picture.marked %}<span>{{ picture.marked }} bookcase{{ picture.marked|pluralize }} marked</span>{% else %}<span class="dim">No bookcases marked yet</span>{% endif %}</li>
+  {% empty %}
+  <li>The search can show on a picture of the room where a book is.</li>
+  {% endfor %}
+</ul>
+<p><a class="button quiet" href="{% url 'picture_add' %}">Add a room picture</a></p>
+{% endif %}
 {% if new_count or check_count %}<p class="message">{% if new_count %}{{ new_count }} book{{ new_count|pluralize }} not looked up in Finna yet. {% endif %}{% if check_count %}{{ check_count }} book{{ check_count|pluralize }} to check after the lookup. {% endif %}<a href="{% url 'lookups' %}">Open the lookup</a></p>{% endif %}
 <footer>
   <p>{{ title_count }} title{{ title_count|pluralize }}, {{ copy_count }} cop{{ copy_count|pluralize:'y,ies' }}.

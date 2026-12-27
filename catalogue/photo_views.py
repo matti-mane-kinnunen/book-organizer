@@ -83,7 +83,7 @@ def photo_delete(request, pk):
 
 
 def photo_image(request, pk):
-    return _image(get_object_or_404(Photo, pk=pk).preview)
+    return image_response(get_object_or_404(Photo, pk=pk).preview)
 
 
 def reading(request, pk):
@@ -217,10 +217,10 @@ def reading_retry(request, pk):
 
 
 def reading_image(request, pk):
-    return _image(get_object_or_404(ShelfReading.objects.select_related('photo'), pk=pk).image)
+    return image_response(get_object_or_404(ShelfReading.objects.select_related('photo'), pk=pk).image)
 
 
-def _image(path):
+def image_response(path):
     try:
         return FileResponse(open(path, 'rb'), content_type='image/jpeg')
     except FileNotFoundError:

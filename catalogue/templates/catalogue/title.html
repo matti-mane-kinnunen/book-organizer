@@ -20,6 +20,7 @@
     <span>{% if copy.publisher or copy.year or copy.isbn %}{{ copy.publisher }} {{ copy.year|default:'' }}{% if copy.isbn %} ISBN {{ copy.isbn }}{% endif %}{% else %}Edition not known{% endif %}</span>
     {% if copy.note %}<span class="dim">{{ copy.note }}</span>{% endif %}
     {% include 'catalogue/_previous.html' %}
+    {% if copy.where %}<a class="thumb" href="{% url 'copy_where' copy.pk %}">{% include 'catalogue/_where.html' with where=copy.where alt='Show on the picture' %}</a>{% endif %}
     <span class="action"><a href="{% url 'copy_edit' copy.pk %}">Move or edit</a> {% if copy.shelf %}<a href="{% url 'copy_remove' copy.pk %}">Remove</a>{% else %}<a href="{% url 'copy_delete' copy.pk %}">Delete</a>{% endif %}</span>
   </li>
   {% endfor %}

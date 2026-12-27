@@ -184,6 +184,19 @@ class PhotoForm(forms.Form):
         return photo
 
 
+class PictureForm(PhotoForm):
+    """A picture of a room."""
+
+    bookcase = None
+    name = forms.CharField(max_length=100, help_text='For example Living room.')
+
+    field_order = ['name', 'photo']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['photo'].help_text = 'A picture where the bookcases can be seen as well as possible.'
+
+
 class ItemForm(forms.Form):
     """One item in Claude's list, as Matti corrects it."""
 

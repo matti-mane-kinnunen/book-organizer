@@ -1,0 +1,23 @@
+{% extends 'catalogue/base.html' %}
+{% load static %}
+{% block title %}{{ picture }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<div class="heading">
+  <h1>{{ picture }}</h1>
+  <nav><a class="button quiet" href="{% url 'picture_delete' picture.pk %}">Remove picture</a></nav>
+</div>
+<form method="post" id="outline-form">
+  {% csrf_token %}
+  <input type="hidden" name="outlines">
+  <div class="tools">
+    <div class="choices" id="bookcases" role="group" aria-label="Bookcases"></div>
+    <p id="hint" role="status"></p>
+    <p class="buttons"><button id="save" disabled>Save</button> <button type="button" class="quiet" id="again" hidden></button> <button type="button" class="quiet" id="remove" hidden></button></p>
+  </div>
+  <noscript><p class="message error">This page needs JavaScript.</p></noscript>
+</form>
+<div class="stage" id="stage"><img src="{% url 'picture_image' picture.pk %}" alt="{{ picture }}" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+{{ data|json_script:'picture-data' }}
+{% endblock %}
+{% block script %}<script src="{% static 'catalogue/picture.js' %}"></script>{% endblock %}

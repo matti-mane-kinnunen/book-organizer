@@ -1,0 +1,10 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}Where is {{ copy.title.name }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1><a href="{{ copy.title.get_absolute_url }}">{{ copy.title.name }}</a></h1>
+<p>{% if copy.title.author %}{{ copy.title.author }}. {% endif %}<a href="{{ copy.shelf.get_absolute_url }}"><strong>{{ copy.place }}</strong></a></p>
+{% if not copy.where.exact %}<p class="message">The number of shelves in {{ copy.shelf.bookcase }} has changed, so the whole bookcase is shown. <a href="{{ copy.where.picture.get_absolute_url }}">Mark its shelves again</a></p>{% endif %}
+<div class="large">{% include 'catalogue/_where.html' with where=copy.where alt=copy.where.picture.name %}<span class="name" style="{{ copy.where.side }}; top: {{ copy.where.top }}">{% if copy.where.exact %}{{ copy.shelf }}{% else %}{{ copy.shelf.bookcase }}{% endif %}</span></div>
+<p class="dim">{{ copy.where.picture }}</p>
+{% endblock %}

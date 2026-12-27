@@ -67,6 +67,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .handle.left::after, .handle.right::after { width: .6rem; height: 2.5rem; }
 .handle.left { left: -.7rem; }
 .handle.right { right: -.7rem; }
+[hidden] { display: none !important; }
 button:disabled { opacity: .5; cursor: default; }
 .viewer { overflow-x: auto; background: #000; border-radius: .4rem; margin: 1rem 0; }
 .viewer img { display: block; height: 42vh; min-height: 14rem; max-width: none; }
@@ -103,3 +104,31 @@ button:disabled { opacity: .5; cursor: default; }
 .suggestion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .35rem 0 .35rem 1rem; overflow-wrap: anywhere; }
 .suggestion button { flex-shrink: 0; }
 .action form { display: inline; }
+main.wide { max-width: 100rem; }
+/* Marking bookcases on a picture of a room. */
+/* So that the tools stay in sight along the whole picture, not only inside the form. */
+#outline-form { display: contents; }
+.tools { position: sticky; top: 0; z-index: 2; background: var(--paper); padding: .5rem 0; }
+.tools p { margin: .5rem 0 0; }
+.choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+.choices button { padding: .25rem .7rem; }
+.stage svg, .where svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage.marking { cursor: crosshair; }
+.stage polygon, .stage line { fill: none; stroke: #35e0ff; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.stage .active { stroke: #ff4fd8; }
+.stage .tip { position: absolute; transform: translate(-50%, -50%); padding: 0 .4rem; border-radius: .3rem; background: #000c; color: #fff; font-size: .85rem; pointer-events: none; }
+.dot { position: absolute; width: 1.5rem; height: 1.5rem; margin: -.75rem 0 0 -.75rem; padding: 0; border: 0; background: none; touch-action: none; cursor: move; }
+.dot::after { content: ''; position: absolute; inset: .35rem; border: 2px solid #000; border-radius: 1rem; background: #fff; }
+.dot.line { cursor: ns-resize; }
+.dot.line::after { inset: .5rem 0; }
+/* The place of a book: everything else on the picture is darker. */
+.where { position: relative; display: block; }
+.where img { display: block; width: 100%; }
+.where path { fill: #000a; }
+.where polygon { fill: none; stroke: #ff4fd8; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.thumb { display: block; width: 7rem; margin-top: .35rem; }
+.thumb .where path { fill: #0007; }
+.thumb .where polygon { stroke-width: 2; fill: #ff4fd8; }
+/* A picture that is wider than high fits in the window. */
+.large { position: relative; max-width: 105vh; }
+.large .name { position: absolute; transform: translateY(calc(-100% - .4rem)); padding: .1rem .6rem; border-radius: .3rem; background: #000c; color: #fff; font-weight: 600; white-space: nowrap; }

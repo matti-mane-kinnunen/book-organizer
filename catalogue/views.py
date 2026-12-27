@@ -4,9 +4,9 @@ from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import lookups, services
+from . import lookups, pictures, services
 from .forms import BookcaseForm, CopyForm, NewBookForm, ShelfForm, TitleForm
-from .models import Bookcase, Category, Copy, Lookup, Shelf, Title
+from .models import Bookcase, Category, Copy, Lookup, Picture, Shelf, Title
 
 
 TO_CHECK = [Lookup.Status.CHECK, Lookup.Status.MISSING, Lookup.Status.FAILED]
@@ -19,6 +19,7 @@ def home(request):
         bookcase.summary = summaries[bookcase.pk]
     return render(request, 'catalogue/home.html', {
         'bookcases': bookcases,
+        'pictures': Picture.objects.annotate(marked=Count('outlines')),
         'title_count': Title.objects.count(),
         'copy_count': Copy.objects.count(),
         'holding_count': Copy.objects.filter(shelf=None).count(),
@@ -31,7 +32,7 @@ def search(request):
     query = request.GET.get('q', '').strip()
     page = Paginator(services.search(query), 100).get_page(request.GET.get('page'))
     best, inside = [], []
-    for copy in page:
+    for copy in pictures.add_places(list(page)):
         if copy.inside:
             copy.reasons = services.why_found(copy.title, query)
             inside.append(copy)
@@ -112,9 +113,9 @@ def title(request, pk):
     title = get_object_or_404(Title, pk=pk)
     return render(request, 'catalogue/title.html', {
         'title': title,
-        'copies': title.copies.select_related('shelf__bookcase').prefetch_related(
-            'moves__shelf__bookcase'
-        ),
+        'copies': pictures.add_places(list(
+            title.copies.select_related('shelf__bookcase').prefetch_related('moves__shelf__bookcase')
+        )),
         # Genres and subjects are only for searching (D18).
         'classes': title.categories.filter(kind=Category.Kind.LIBRARY_CLASS),
         'lookup': Lookup.objects.filter(title=title).first(),

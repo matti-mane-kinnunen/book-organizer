@@ -224,33 +224,20 @@ class Move(models.Model):
         return str(self.shelf) if self.shelf else self.name
 
 
-class Photo(models.Model):
-    """A photo of two or three shelves of a bookcase (D15)."""
+class StoredPhoto(models.Model):
+    """A photo whose files are in a folder of its own. The files are removed with the row."""
 
-    bookcase = models.ForeignKey(Bookcase, on_delete=models.CASCADE, related_name='photos')
     file_name = models.CharField(max_length=200)
-    # Where the shelves are, as fractions of the photo: {'left', 'right', 'shelves': [{'top', 'bottom'}]}
-    layout = models.JSONField(default=dict)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-created', '-pk']
-
-    def __str__(self):
-        return f'{self.file_name} of {self.bookcase}'
+        abstract = True
 
     def delete(self, **kwargs):
         folder = self.folder
         result = super().delete(**kwargs)
         transaction.on_commit(lambda: shutil.rmtree(folder, ignore_errors=True))
         return result
-
-    def get_absolute_url(self):
-        return reverse('photo', args=[self.pk])
-
-    @property
-    def folder(self):
-        return Path(settings.PHOTO_DIR) / str(self.pk)
 
     @property
     def full(self):
@@ -259,6 +246,27 @@ class Photo(models.Model):
     @property
     def preview(self):
         return self.folder / 'preview.jpg'
+
+
+class Photo(StoredPhoto):
+    """A photo of two or three shelves of a bookcase (D15)."""
+
+    bookcase = models.ForeignKey(Bookcase, on_delete=models.CASCADE, related_name='photos')
+    # Where the shelves are, as fractions of the photo: {'left', 'right', 'shelves': [{'top', 'bottom'}]}
+    layout = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ['-created', '-pk']
+
+    def __str__(self):
+        return f'{self.file_name} of {self.bookcase}'
+
+    def get_absolute_url(self):
+        return reverse('photo', args=[self.pk])
+
+    @property
+    def folder(self):
+        return Path(settings.PHOTO_DIR) / str(self.pk)
 
 
 class ShelfReading(models.Model):
@@ -309,3 +317,43 @@ class ShelfReading(models.Model):
             self.input_tokens * settings.CLAUDE_INPUT_PRICE
             + self.output_tokens * settings.CLAUDE_OUTPUT_PRICE
         ) / 1_000_000
+
+
+class Picture(StoredPhoto):
+    """A picture of a room, on which the place of a book is shown (D26)."""
+
+    name = models.CharField(max_length=100)
+    bookcases = models.ManyToManyField(Bookcase, through='Outline', related_name='pictures')
+
+    class Meta:
+        ordering = ['name', 'pk']
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse('picture', args=[self.pk])
+
+    @property
+    def folder(self):
+        return Path(settings.PHOTO_DIR) / 'rooms' / str(self.pk)
+
+
+class Outline(models.Model):
+    """Where a bookcase is on a picture of a room. Positions are fractions of the picture."""
+
+    picture = models.ForeignKey(Picture, on_delete=models.CASCADE, related_name='outlines')
+    bookcase = models.ForeignKey(Bookcase, on_delete=models.CASCADE, related_name='outlines')
+    # [x, y] of the top left, top right, bottom right and bottom left corner.
+    corners = models.JSONField()
+    # The lines between the shelves from the top, as fractions of the way from top to bottom.
+    lines = models.JSONField()
+
+    class Meta:
+        ordering = ['bookcase__label']
+        constraints = [
+            models.UniqueConstraint(fields=['picture', 'bookcase'], name='one_outline_per_picture')
+        ]
+
+    def __str__(self):
+        return f'{self.bookcase} on {self.picture}'

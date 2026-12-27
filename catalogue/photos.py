@@ -1,6 +1,7 @@
 """From a photo to an approved shelf."""
 
 import shutil
+from contextlib import contextmanager
 
 from django.db import transaction
 from django.utils import timezone
@@ -20,6 +21,18 @@ class LayoutError(Exception):
 def add_photo(bookcase, upload):
     """Store an uploaded photo and find its shelves."""
     photo = Photo.objects.create(bookcase=bookcase, file_name=upload.name[-200:])
+    with stored_files(photo, upload):
+        photo.layout = images.find_shelves(photo.full)
+        photo.save()
+    return photo
+
+
+@contextmanager
+def stored_files(photo, upload):
+    """Store the files of a new photo. If anything fails inside, they are removed.
+
+    The transaction takes back the row, but not the files.
+    """
     photo.folder.mkdir(parents=True)
     try:
         original = photo.folder / 'original'
@@ -27,13 +40,10 @@ def add_photo(bookcase, upload):
             for chunk in upload.chunks():
                 file.write(chunk)
         images.prepare(original, photo.full, photo.preview)
-        photo.layout = images.find_shelves(photo.full)
-        photo.save()
+        yield
     except Exception:
-        # The transaction takes back the row, but not the files.
         shutil.rmtree(photo.folder, ignore_errors=True)
         raise
-    return photo
 
 
 def suggest_first_shelf(bookcase):

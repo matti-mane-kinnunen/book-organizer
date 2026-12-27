@@ -2,6 +2,25 @@
 
 What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
 
+## D26. The search shows the shelf on a picture of the room
+
+**Date:** 2026-12-27
+
+**Decision:** The search shows on a picture of the room where a book is, to the shelf. Matti marks the bookcases on the picture: a click on each of the four corners, and then the lines between the shelves are dragged to their places.
+
+**Why:** Matti's idea. The exact place of the book is not needed; getting the shelf right is enough. Marking by hand is exact and free, and can be done again for any picture.
+
+**Alternatives considered:**
+- Claude finds the bookcases on the picture. Fewer clicks if it works, but untested, costs a little, and mistakes would still have to be corrected by hand.
+- Claude Code marks this one picture. The quickest, but every new picture or moved bookcase would need it again.
+
+**Consequences:**
+- Marking the living room takes 32 clicks and some dragging. The corridor needs a picture of its own.
+- Moving books changes nothing on the picture. If a bookcase or its boards are moved, it must be marked again.
+- If shelves are added to or removed from a bookcase, the whole bookcase is shown until its lines are checked.
+- The outline is drawn also where something is in front of the shelf, such as the sofa.
+- The pictures show the home, so they stay in the `data` folder, which is not in git. The backup has the marks but not the pictures, so the original must be kept (D22).
+
 ## D25. Matches inside a longer word come last in the search
 
 **Date:** 2026-12-26

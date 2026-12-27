@@ -4,7 +4,8 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 
 ## Tasks
 
-- [ ] Matti: go through the 14 books to check and the 16 not found on the lookup page (D11).
+- [ ] Matti: go through the books to check and the ones not found on the lookup page (D11).
+- [ ] Matti: add the picture of the living room and mark its bookcases, and take one of the corridor for c-1 and c-2 (D26).
 - [ ] Photographing again (D19): a book that is taken off completely, and a new book, have not been tried with a real photo yet.
 - [ ] Matti: name the bookcases outside the living room and the corridor, such as the one in photo 7791 (D4).
 - [ ] Matti: photograph c-1 and c-2 again, two or three shelves per photo (D15). They have seven shelves each in one photo.
@@ -31,6 +32,7 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 
 ## Later, after the first version
 
+- [ ] Showing on the picture also roughly how far along the shelf the book is (D26). The order of the books is known, but not their thickness.
 - [ ] Adding a shelf at the top or in the middle of a numbered bookcase, so that the others shift by one (D23). Needed only if books are put on top of a bookcase that had none there.
 - [ ] Using the catalogue on Matti's own MacBook at home: a search-only copy there, or the main catalogue there and the copy on this one. Decide which, and how the copy is brought over.
 - [ ] Going online (D7), put off by D24 until there are more users or services to share the cost. Looked at on 2026-12-26. Prices are without VAT where the page says so, and must be checked again before ordering.
