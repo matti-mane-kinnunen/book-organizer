@@ -1,0 +1,53 @@
+{% extends 'catalogue/base.html' %}
+{% load authors %}
+{% block title %}Authors' nationalities{% endblock %}
+{% block content %}
+{% if running %}<meta http-equiv="refresh" content="10">{% endif %}
+<h1>Authors' nationalities</h1>
+<p>{{ known }} author{{ known|pluralize }} with a country{% if waiting %}, {{ waiting }} waiting{% endif %}{% if check_count %}, {{ check_count }} to check{% endif %}{% if missing_count %}, {{ missing_count }} not found{% endif %}.
+{% if running %}The lookup is running, and this page updates by itself. You can also leave and come back.{% endif %} <a href="{% url 'statistics' %}">Statistics</a></p>
+{% if not running %}{% if new or waiting %}
+<form method="post" action="{% url 'country_start' %}">{% csrf_token %}
+  <p>{% if new %}{{ new }} author{{ new|pluralize }} not looked up yet. {% endif %}The names of the authors are sent to Wikidata, about 1,000 names in three minutes. It is free.</p>
+  <p><button>{% if new %}Look up{% else %}Continue{% endif %}</button></p>
+</form>{% endif %}
+{% if problem %}<p class="problem">{{ problem }}</p>{% endif %}
+<datalist id="countries">{% for country in countries %}<option value="{{ country }}">{% endfor %}</datalist>
+{% if check %}
+<h2>Is it one of these?</h2>
+<p>Several people have the same name, or the person found does not seem to write books.</p>
+<ul class="list suggestions">
+  {% for author in check %}
+  <li>
+    <form method="post" action="{% url 'country_save' %}">
+      {% csrf_token %}<input type="hidden" name="name" value="{{ author.name }}">
+      <p><strong>{{ author.name|author_links }}</strong>
+        <span class="dim">{% for title in author.titles|slice:':3' %}<a href="{{ title.get_absolute_url }}">{{ title.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span></p>
+      {% for person in author.people %}
+      <div class="suggestion">
+        <span>{{ person.countries|join:', ' }} <span class="dim"><a href="https://www.wikidata.org/wiki/{{ person.id }}">{{ person.text|default:'(no description)' }}</a></span></span>
+        <button name="person" value="{{ person.id }}" class="quiet">This one</button>
+      </div>
+      {% endfor %}
+    </form>
+    {% include 'catalogue/_country_form.html' with label='Save' none='None of these' %}
+  </li>
+  {% endfor %}
+</ul>
+{% if check_count > check|length %}<p class="dim">{{ check|length }} of {{ check_count }} shown.</p>{% endif %}
+{% endif %}
+{% if missing %}
+<h2>Not found</h2>
+<p>Wikidata does not have this name, or does not tell the country. You can type the country, or leave these as they are. If the name is misspelled, correct it on the page of the book.</p>
+<ul class="list suggestions">
+  {% for author in missing %}
+  <li>
+    <p><strong>{{ author.name|author_links }}</strong>
+      <span class="dim">{% for title in author.titles|slice:':3' %}<a href="{{ title.get_absolute_url }}">{{ title.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span></p>
+    {% include 'catalogue/_country_form.html' with label='Save' none='No country' %}
+  </li>
+  {% endfor %}
+</ul>
+{% if missing_count > missing|length %}<p class="dim">{{ missing|length }} of {{ missing_count }} shown, the authors with most books first.</p>{% endif %}
+{% endif %}{% endif %}
+{% endblock %}

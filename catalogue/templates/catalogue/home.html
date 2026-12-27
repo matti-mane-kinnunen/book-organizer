@@ -30,7 +30,7 @@
 {% if new_count or check_count %}<p class="message">{% if new_count %}{{ new_count }} book{{ new_count|pluralize }} not looked up in Finna yet. {% endif %}{% if check_count %}{{ check_count }} book{{ check_count|pluralize }} to check after the lookup. {% endif %}<a href="{% url 'lookups' %}">Open the lookup</a></p>{% endif %}
 <footer>
   <p>{{ title_count }} title{{ title_count|pluralize }}, {{ copy_count }} cop{{ copy_count|pluralize:'y,ies' }}.
-  <a href="{% url 'holding' %}">{{ holding_count }} on the holding shelf</a>.</p>
+  <a href="{% url 'holding' %}">{{ holding_count }} on the holding shelf</a>. <a href="{% url 'statistics' %}">Statistics</a>.</p>
   <form method="post" action="{% url 'back_up' %}">{% csrf_token %}<button class="quiet">Back up now</button></form>
 </footer>
 {% endblock %}

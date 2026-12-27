@@ -213,7 +213,7 @@ class PageTests(CatalogueTestCase):
         copy = self.add('A & B', self.one, author='<b>x</b>')
         self.add('Loose')
         pages = [
-            reverse('home'), reverse('holding'), reverse('author'),
+            reverse('home'), reverse('statistics'), reverse('countries'), reverse('holding'), reverse('author'),
             reverse('author') + '?name=<b>x</b>', reverse('search') + '?q=a', reverse('search'),
             reverse('bookcase_add'), reverse('book_add'), reverse('book_add') + '?shelf=zz',
             reverse('bookcase', args=[self.bookcase.pk]),

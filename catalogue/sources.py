@@ -18,6 +18,29 @@ FINNA = 'https://api.finna.fi/v1/search'
 OPEN_LIBRARY = 'https://openlibrary.org/search.json'
 # The names of the library classes. Only the number of the class is sent.
 FINTO = 'https://api.finto.fi/rest/v1/ykl/label'
+# The countries of the authors (D30). Only the names of the authors are sent.
+WIKIDATA = 'https://query.wikidata.org/sparql'
+WIKIDATA_BATCH = 40
+WIKIDATA_PAUSE = 3
+# A name is stored for each language, or once for all of them as 'mul'.
+WIKIDATA_LANGUAGES = ('en', 'fi', 'sv', 'de', 'fr', 'mul')
+# The hint keeps the order below: first the names, then what is known about the people. Without
+# it a search sometimes takes more than a minute, and Wikidata gives up.
+# Humans (Q5) with a name, their citizenships (P27) and occupations (P106).
+WIKIDATA_QUERY = """
+SELECT DISTINCT (STR(?label) AS ?name) ?person ?links (SAMPLE(?description) AS ?text)
+  (GROUP_CONCAT(DISTINCT ?country; separator="|") AS ?countries)
+  (GROUP_CONCAT(DISTINCT ?occupation; separator="|") AS ?work)
+WHERE {
+  hint:Query hint:optimizer "None" .
+  VALUES ?label { %s }
+  ?person rdfs:label|skos:altLabel ?label ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?links .
+  OPTIONAL { ?person wdt:P27/rdfs:label ?country FILTER(LANG(?country) = "en") }
+  OPTIONAL { ?person wdt:P106/rdfs:label ?occupation FILTER(LANG(?occupation) = "en") }
+  OPTIONAL { ?person schema:description ?description FILTER(LANG(?description) = "en") }
+}
+GROUP BY ?label ?person ?links
+"""
 # Finna often refuses more books in one request.
 FINNA_BATCH = 4
 FINNA_LIMIT = 100
@@ -143,10 +166,35 @@ def class_name(code):
     return ''
 
 
-def _get(source, url, parameters, timeout=30):
+def search_wikidata(names):
+    """The people with these names, as [{'name', 'id', 'links', 'text', 'countries', 'work'}, ...].
+
+    'links' is the number of Wikipedias and other wikis that know the person.
+    """
+    values = ' '.join(
+        f'{json.dumps(name, ensure_ascii=False)}@{language}'
+        for name in names
+        for language in WIKIDATA_LANGUAGES
+    )
+    answer = _get('Wikidata', WIKIDATA, {'query': WIKIDATA_QUERY % values}, timeout=65, post=True)
+    people = []
+    for row in answer['results']['bindings']:
+        row = {key: field['value'] for key, field in row.items()}
+        people.append({
+            'name': row['name'], 'id': row['person'].rpartition('/')[2], 'links': int(row['links']),
+            'text': row.get('text', ''),
+            'countries': [country for country in row['countries'].split('|') if country],
+            'work': [work for work in row['work'].split('|') if work],
+        })  # fmt: skip
+    return people
+
+
+def _get(source, url, parameters, timeout=30, post=False):
+    parameters = urllib.parse.urlencode(parameters)
     request = urllib.request.Request(
-        f'{url}?{urllib.parse.urlencode(parameters)}',
-        headers={'User-Agent': 'home-library-lookup/0.1'},
+        url if post else f'{url}?{parameters}',
+        data=parameters.encode() if post else None,
+        headers={'User-Agent': 'home-library-lookup/0.1', 'Accept': 'application/json'},
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:

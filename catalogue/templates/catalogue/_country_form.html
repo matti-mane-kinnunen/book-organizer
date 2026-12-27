@@ -1,0 +1,6 @@
+<form method="post" action="{% url 'country_save' %}" class="country">
+  {% csrf_token %}<input type="hidden" name="name" value="{{ author.name }}">{% if on_page %}<input type="hidden" name="on_page" value="1">{% endif %}
+  <input name="countries" list="countries" value="{% if on_page %}{{ author.countries|join:', ' }}{% endif %}" placeholder="Country" aria-label="Country of {{ author.name }}" maxlength="200" autocomplete="off"{% if not on_page %} required{% endif %}>
+  <button class="quiet">{{ label }}</button>
+  {% if none %}<button name="none" value="1" class="quiet" formnovalidate>{{ none }}</button>{% endif %}
+</form>
