@@ -50,7 +50,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 New books are looked up by themselves after they are saved. "Open the lookup" on the first page shows how it is going, and starts it for older books.
 
 - Finna is asked first, then Open Library. Both are free. Only titles and authors are sent, and the numbers of library classes to Finto for their names.
-- A found book gets its library class as the category, and its language if it was missing. Finna's genres and subject words are not shown, but the search finds books by them. The ISBN and year are added only if the publisher on the spine has a single edition. Nothing you have entered is replaced.
+- A found book gets its library class as the category, and its language if it was missing. The search also finds books by Finna's genres and subject words. They are shown only under "Library catalogue info" on the page of the book, with everything else that was found. The ISBN and year are added only if the publisher on the spine has a single edition. Nothing you have entered is replaced.
 - If the title or author differs, or the spine has no author, the lookup page shows suggestions to choose from.
 - After you correct a title or an author, the book is looked up again.
 

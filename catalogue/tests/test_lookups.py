@@ -185,6 +185,36 @@ class LookupTests(LookupTestCase):
         self.assertEqual({str(c) for c in title.categories.all()}, {'84.2 Romaanit', '85', 'romaanit', 'Helsinki'})
         self.open_library.assert_not_called()
 
+    def test_book_page_shows_everything_that_is_stored(self):
+        title = Title.objects.create(name='Lang', author='Kjell Westö')
+        address = reverse('title', args=[title.pk])
+        self.assertNotContains(self.client.get(address), 'Library catalogue info')
+        Category.objects.create(kind='class', code='84.2', name='Kertomakirjallisuus')
+        genre = Category.objects.create(kind='genre', name='romaanit')
+        title.categories.add(genre)
+        lookup = Lookup.objects.create(title=title, status=Status.FOUND, records=[
+            record('Lang : romaani', 'Westö, Kjell', year=2002, isbn='9511182571', languages=['fin'],
+                   publishers=['Otava'], classes=['84.2', '99'], genres=['romaanit'],
+                   subjects=['rakkaus', '<b>rikos</b>']),
+            record('Lang', 'Westö, Kjell', source='openlibrary', titles=['Lang', 'Lang 2']),
+        ])  # fmt: skip
+        first, second = lookups.details(lookup)
+        self.assertEqual(first['rows'], [
+            ('Author', 'Westö, Kjell'), ('Publisher', 'Otava'), ('Year', '2002'),
+            ('ISBN', '9511182571'), ('Language', 'Finnish'),
+            ('Library class', '84.2 Kertomakirjallisuus; 99'), ('Genre', 'romaanit'),
+            ('Subject', 'rakkaus; <b>rikos</b>'),
+        ])  # fmt: skip
+        self.assertEqual((second['source'], second['rows']),
+                         ('Open Library', [('Other title', 'Lang 2'), ('Author', 'Westö, Kjell')]))  # fmt: skip
+        response = self.client.get(address)
+        for text in ('Library catalogue info', '2 records', '9511182571', '<dt>Genres</dt>'):
+            self.assertContains(response, text)
+        self.assertNotContains(response, '<b>rikos</b>')
+        # Suggestions may be other books, so they are only on the lookup page.
+        Lookup.objects.update(status=Status.CHECK)
+        self.assertNotContains(self.client.get(address), 'Library catalogue info')
+
     def test_open_library_is_asked_next(self):
         self.finna.return_value = [record('Secrets', 'Other, Ann')]
         self.open_library.return_value = [record('Secrets', 'Nuruddin Farah', source='openlibrary')]
@@ -356,7 +386,10 @@ class LookupPageTests(LookupTestCase):
         self.title.categories.add(category)
         response = self.client.get(self.title.get_absolute_url())
         self.assertContains(response, '68.2 Ruoanvalmistus')
-        self.assertNotContains(response, 'keittokirjat')
+        # The genre is only in the section that is closed at first (D28).
+        before, inside = response.content.decode().split('<details')
+        self.assertNotIn('keittokirjat', before)
+        self.assertIn('keittokirjat', inside)
         # A genre is hidden, but finds the book.
         self.assertContains(self.client.get(reverse('search'), {'q': 'keittokirjat'}), 'Kotiruoka')
         response = self.client.get(category.get_absolute_url())

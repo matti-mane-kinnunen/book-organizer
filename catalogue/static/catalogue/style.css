@@ -37,7 +37,12 @@ td.action { text-align: right; padding-right: 0; white-space: nowrap; overflow-w
 .tag { font-size: .8rem; color: var(--dim); border: 1px solid var(--line); border-radius: 1rem; padding: 0 .5rem; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1.5rem; }
 dt { color: var(--dim); }
-dd { margin: 0; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.records { margin: 1rem 0; }
+.records summary { cursor: pointer; padding: .25rem 0; }
+.records ul { list-style: none; margin: 0; padding: 0; }
+.records li { padding: .75rem 0; border-top: 1px solid var(--line); }
+.records dl { margin: .5rem 0; }
 .fields { max-width: 32rem; }
 .fields > div { margin: 1rem 0; }
 .fields label { display: block; font-weight: 600; }

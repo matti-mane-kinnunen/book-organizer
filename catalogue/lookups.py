@@ -17,6 +17,7 @@ Status = Lookup.Status
 Kind = Category.Kind
 
 SUGGESTIONS = 6
+SOURCES = {'finna': 'Finna', 'openlibrary': 'Open Library'}
 _lock = threading.Lock()
 _running = False
 
@@ -226,6 +227,34 @@ def learn_class_names(records):
             category, _ = Category.objects.get_or_create(kind=Kind.LIBRARY_CLASS, code=code)
             category.name = name[:200]
             category.save()
+
+
+def details(lookup):
+    """All that is stored about each record, as rows to show: [('Publisher', 'Picador'), ...]."""
+    codes = {code for record in lookup.records for code in record.get('classes', [])}
+    classes = Category.objects.filter(kind=Kind.LIBRARY_CLASS, code__in=codes)
+    names = {category.code: str(category) for category in classes}
+    found = []
+    for record in lookup.records:
+        rows = [
+            ('Other title', record['titles'][1:]),
+            ('Author', record['authors']),
+            ('Publisher', record['publishers']),
+            ('Year', [record.get('year')]),
+            ('ISBN', [record.get('isbn')]),
+            ('Language', [LANGUAGES.get(code, code) for code in record['languages']]),
+            ('Library class', [names.get(code, code) for code in record.get('classes', [])]),
+            ('Genre', record.get('genres', [])),
+            ('Subject', record.get('subjects', [])),
+        ]
+        rows = [(label, '; '.join(str(v) for v in values if v)) for label, values in rows]
+        found.append({
+            'title': record['titles'][0],
+            'url': record['url'],
+            'source': SOURCES[record['source']],
+            'rows': [(label, text) for label, text in rows if text],
+        })  # fmt: skip
+    return found
 
 
 def _author_of(record):

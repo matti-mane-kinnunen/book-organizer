@@ -12,6 +12,27 @@
   {% if classes %}<dt>Category</dt><dd>{% for category in classes %}<a href="{{ category.get_absolute_url }}">{{ category }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
   {% if title.kind == 'book' %}<dt>Looked up</dt><dd>{% if not lookup %}Not yet{% elif lookup.status == 'found' %}<a href="{{ lookup.records.0.url }}">{% if lookup.records.0.source == 'finna' %}Finna{% else %}Open Library{% endif %}</a>, {{ lookup.records|length }} record{{ lookup.records|length|pluralize }}{% elif lookup.status == 'check' %}<a href="{% url 'lookups' %}">Suggestions to check</a>{% else %}{{ lookup.get_status_display }}{% if lookup.error %}: {{ lookup.error }}{% endif %}{% endif %}</dd>{% endif %}
 </dl>
+{% if records %}
+<details class="records">
+  <summary>Library catalogue info</summary>
+  {% if genres or subjects %}
+  <p>The search also finds the book by these:</p>
+  <dl>
+    {% if genres %}<dt>Genres</dt><dd>{{ genres|join:'; ' }}</dd>{% endif %}
+    {% if subjects %}<dt>Subjects</dt><dd>{{ subjects|join:'; ' }}</dd>{% endif %}
+  </dl>
+  {% endif %}
+  <p>{{ records|length }} record{{ records|length|pluralize }}, saved {{ lookup.updated|date:'j F Y' }}. They can be of other editions than yours.</p>
+  <ul>
+    {% for record in records %}
+    <li>
+      <a href="{{ record.url }}"><strong>{{ record.title }}</strong></a> <span class="dim">{{ record.source }}</span>
+      <dl>{% for label, text in record.rows %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}</dl>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
 {% if title.kind == 'book' and lookup.status != 'waiting' %}<form method="post" action="{% url 'lookup_again' title.pk %}">{% csrf_token %}<button class="quiet">{% if lookup %}Look up again{% else %}Look up{% endif %}</button></form>{% endif %}
 <h2>Cop{{ copies|length|pluralize:'y,ies' }}</h2>
 <ul class="list">

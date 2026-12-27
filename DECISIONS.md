@@ -2,6 +2,20 @@
 
 What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
 
+## D28. The page of a book has a closed section with all stored library data
+
+**Date:** 2026-12-27
+
+**Decision:** Under "Looked up", the page of a book has the section "Library catalogue info", which is closed at first. It shows everything that is stored from Finna and Open Library: every record with its author, publisher, year, ISBN, language, library classes, genres and subjects.
+
+**Why:** Matti's request.
+
+**Consequences:**
+- Genres and subjects can now be seen here. Elsewhere they are still hidden (D18).
+- The records are often of other editions than Matti's copy, and the section says so.
+- A popular book can have dozens of records, so the section can be long.
+- Suggestions that are still to be checked are only on the lookup page, because they may be other books.
+
 ## D27. Books with only the author's surname are listed apart on the author's page
 
 **Date:** 2026-12-27
@@ -157,7 +171,7 @@ What we have decided, and why. Newest first. Only Matti's decisions go here; ope
 
 **Date:** 2026-12-26
 
-**Decision:** A book's category is its library class from Finna, shown with its Finnish name, such as "79.19 Pyöräily". Genres and subject words are stored and can be searched, but they are not shown.
+**Decision:** A book's category is its library class from Finna, shown with its Finnish name, such as "79.19 Pyöräily". Genres and subject words are stored and can be searched, but they are not shown. (Changed by D28: they are shown in a closed section on the page of the book.)
 
 **Why:** Matti's choice between three options, with results from b-1. The class was the tidiest: 155 of the 200 found books had one, usually exactly one.
 

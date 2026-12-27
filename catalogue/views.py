@@ -122,14 +122,19 @@ def shelf_edit(request, pk):
 
 def title(request, pk):
     title = get_object_or_404(Title, pk=pk)
+    lookup = Lookup.objects.filter(title=title).first()
+    found = lookup and lookup.status == Lookup.Status.FOUND
     return render(request, 'catalogue/title.html', {
         'title': title,
         'copies': pictures.add_places(list(
             title.copies.select_related('shelf__bookcase').prefetch_related('moves__shelf__bookcase')
         )),
-        # Genres and subjects are only for searching (D18).
+        # Genres and subjects are for searching (D18), and shown only with the records (D28).
         'classes': title.categories.filter(kind=Category.Kind.LIBRARY_CLASS),
-        'lookup': Lookup.objects.filter(title=title).first(),
+        'genres': title.categories.filter(kind=Category.Kind.GENRE),
+        'subjects': title.categories.filter(kind=Category.Kind.SUBJECT),
+        'lookup': lookup,
+        'records': lookups.details(lookup) if found else [],
     })  # fmt: skip
 
 
