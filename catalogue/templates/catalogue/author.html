@@ -3,6 +3,15 @@
 {% block content %}
 <h1>{{ name|default:'Author' }}</h1>
 <p>{{ page.paginator.count }} book{{ page.paginator.count|pluralize }}.</p>
+{% if author %}
+<details class="country">
+  <summary>{% if author.countries %}{{ author.countries|join:', ' }}{% if author.person.text %} <span class="dim">{{ author.person.text }}</span>{% endif %}{% else %}Country not known{% endif %}</summary>
+  {% if author.person %}<p class="dim">From <a href="https://www.wikidata.org/wiki/{{ author.person.id }}">Wikidata</a>. If this is another person with the same name, type the right country.</p>{% endif %}
+  <p class="dim">Put a comma between two countries.</p>
+  <datalist id="countries">{% for country in countries %}<option value="{{ country }}">{% endfor %}</datalist>
+  {% include 'catalogue/_country_form.html' with label='Save' on_page=True %}
+</details>
+{% endif %}
 {% include 'catalogue/_copies.html' with copies=page %}
 {% include 'catalogue/_pages.html' %}
 {% if surname_only %}

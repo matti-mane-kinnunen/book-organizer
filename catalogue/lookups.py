@@ -183,10 +183,10 @@ def _edition(copy, records):
     """
     if EDITION_WORDS & set(normalise(copy.title.name).split()):
         return None
-    publisher = _publisher_words(copy.publisher)
+    publisher = publisher_words(copy.publisher)
     if not publisher:
         return None
-    editions = [r for r in records if any(publisher <= _publisher_words(p) for p in r['publishers'])]
+    editions = [r for r in records if any(publisher <= publisher_words(p) for p in r['publishers'])]
     if len(editions) == 0 or any(r['source'] != 'finna' for r in editions):
         return None
     isbns, years = {r['isbn'] for r in editions}, {r['year'] for r in editions}
@@ -199,7 +199,7 @@ def _edition(copy, records):
     return isbn, years.pop()
 
 
-def _publisher_words(text):
+def publisher_words(text):
     """The words that tell publishers apart. 'ff' and 'Faber and Faber (ff)' are both {'faber'}."""
     name = normalise(re.sub(r'\([^)]*\)', ' ', text))
     name = normalise(PUBLISHER_MARKS.get(name, name))
@@ -287,7 +287,7 @@ def suggestions(lookup):
 
     The ones from the publisher on the spine come first, and then the most common ones.
     """
-    spine = [_publisher_words(copy.publisher) for copy in lookup.title.copies.all()]
+    spine = [publisher_words(copy.publisher) for copy in lookup.title.copies.all()]
     groups = {}
     for number, record in enumerate(lookup.records):
         key = (
@@ -305,7 +305,7 @@ def suggestions(lookup):
             if publisher not in group['publishers']:
                 group['publishers'].append(publisher)
     for group in groups.values():
-        words = [_publisher_words(publisher) for publisher in group['publishers']]
+        words = [publisher_words(publisher) for publisher in group['publishers']]
         group['same_publisher'] = any(s and s <= w for s in spine for w in words)
     found = sorted(groups.values(), key=lambda g: (not g['same_publisher'], -len(g['records'])))
     found = found[:SUGGESTIONS]

@@ -1,0 +1,1 @@
+<span class="label">{% if row.url %}<a href="{{ row.url }}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}</span><span class="track">{% if row.count and row.width %}<i style="width: {{ row.width }}%"></i>{% endif %}</span><b>{{ row.count }}</b><span class="share">{{ row.share }}</span>

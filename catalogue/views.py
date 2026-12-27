@@ -4,7 +4,8 @@ from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import lookups, pictures, services
+from . import author_views, authors, lookups, pictures, services
+from . import statistics as numbers
 from .forms import BookcaseForm, CopyForm, NewBookForm, ShelfForm, TitleForm
 from .models import Bookcase, Category, Copy, Lookup, Picture, Shelf, Title
 
@@ -57,9 +58,15 @@ def author(request):
     return render(request, 'catalogue/author.html', {
         'name': name,
         'page': page,
+        'author': author_views.on_author_page(name) if page.paginator.count else None,
+        'countries': authors.known_countries(),
         # After the last of the author's own books.
         'surname_only': [] if page.has_next() else services.by_surname(name),
     })  # fmt: skip
+
+
+def statistics(request):
+    return render(request, 'catalogue/statistics.html', numbers.collect())
 
 
 def holding(request):

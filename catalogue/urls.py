@@ -1,12 +1,16 @@
 from django.urls import path
 
-from . import lookup_views, photo_views, picture_views, views
+from . import author_views, lookup_views, photo_views, picture_views, views
 
 urlpatterns = [
     path('', views.home, name='home'),
     path('search/', views.search, name='search'),
     path('categories/<int:pk>/', views.category, name='category'),
     path('authors/', views.author, name='author'),
+    path('authors/countries/', author_views.country_list, name='countries'),
+    path('authors/countries/start/', author_views.country_start, name='country_start'),
+    path('authors/countries/save/', author_views.country_save, name='country_save'),
+    path('statistics/', views.statistics, name='statistics'),
     path('holding/', views.holding, name='holding'),
     path('backup/', views.back_up, name='back_up'),
     path('bookcases/add/', views.bookcase_edit, name='bookcase_add'),

@@ -268,8 +268,8 @@ class LookupTests(LookupTestCase):
             ('P', 'Kustannusliike Parkko', False), ('ff', 'Picador', False), ('(ff)', 'Faber', False),
         ]:  # fmt: skip
             with self.subTest(spine):
-                words = lookups._publisher_words(spine)
-                self.assertEqual(bool(words) and words <= lookups._publisher_words(other), same)
+                words = lookups.publisher_words(spine)
+                self.assertEqual(bool(words) and words <= lookups.publisher_words(other), same)
 
     def test_editions_of_books_that_are_already_here(self):
         records = [record('A', isbn='9780306406157', year=1999, publishers=['Faber & Faber'])]

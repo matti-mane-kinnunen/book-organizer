@@ -164,6 +164,35 @@ class Lookup(models.Model):
         return f'{self.title}: {self.get_status_display()}'
 
 
+class Author(models.Model):
+    """The countries of an author (D30). The books have only the name of the author."""
+
+    class Status(models.TextChoices):
+        WAITING = 'waiting', 'Waiting'
+        FOUND = 'found', 'Found'
+        CHECK = 'check', 'To check'
+        MISSING = 'missing', 'Not found'
+        # Matti chose a suggestion or typed the countries, or said that there is none.
+        HAND = 'hand', 'By hand'
+
+    # The normalised name. See authors.keys().
+    key = models.CharField(max_length=300, unique=True)
+    name = models.CharField(max_length=300)
+    status = models.CharField(max_length=10, choices=Status, default=Status.WAITING, db_index=True)
+    # ['Germany', 'Switzerland']
+    countries = models.JSONField(default=list)
+    # The person in Wikidata, and the people with the same name. See authors.choose() for the form.
+    person = models.JSONField(null=True)
+    people = models.JSONField(default=list)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
 class Copy(models.Model):
     """A physical copy: where it is and which edition it is, if known (D1, D6)."""
 

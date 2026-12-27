@@ -2,6 +2,26 @@
 
 What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
 
+## D30. Authors' nationalities come from Wikidata, and Matti checks the unsure ones
+
+**Date:** 2026-12-27
+
+**Decision:** The app looks the authors up in Wikidata by name and saves the country if the match is clear. If it is not clear, Matti chooses the right person from a list or types the country. The countries are used on the statistics page and shown on the author's page, where they can be corrected.
+
+**Why:** Matti wants to see the books by the author's nationality, and neither the spines nor Finna and Open Library tell it.
+
+**Alternatives considered:**
+- Type the countries by hand. No wrong matches, but realistic only for the 33 authors with more than 3 books.
+- The Finnish national name register. It has a country for only about 12 of 60 authors, and usually none for Finnish ones.
+- Leave the nationality out of the statistics.
+
+**Consequences:**
+- The names of the authors are sent to one more service. Nothing else is sent.
+- Some wrong matches will go unnoticed, because two people can have the same name. In the statistics, each country can be opened to see its authors.
+- Nationality means citizenship, and an author can have several. A book is then counted under each country.
+- Old states are counted as today's countries: Goethe is German, and Kafka is Czech.
+- New authors are looked up only when Matti presses the button.
+
 ## D29. The app knows the marks of publishers on the spines
 
 **Date:** 2026-12-27

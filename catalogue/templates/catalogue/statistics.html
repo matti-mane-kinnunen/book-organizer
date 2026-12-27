@@ -1,0 +1,22 @@
+{% extends 'catalogue/base.html' %}
+{% load authors %}
+{% block title %}Statistics{% endblock %}
+{% block content %}
+<h1>Statistics</h1>
+<p>{{ book_count }} book{{ book_count|pluralize }} by {{ author_count }} author{{ author_count|pluralize }}. The percentages are of all books.</p>
+{% for section in sections %}
+<section>
+  <h2>{{ section.name }}</h2>
+  {% if section.note %}<p class="dim">{{ section.note }}</p>{% endif %}
+  {% if section.rows %}{% include 'catalogue/_bars.html' with rows=section.rows %}{% else %}<p>None yet.</p>{% endif %}
+</section>
+{% endfor %}
+{% if several %}
+<h2>More than one copy</h2>
+<ul class="list">
+  {% for title, count in several %}
+  <li><a href="{{ title.get_absolute_url }}">{{ title.name }}</a> <span>{{ title.author|author_links }}</span> <span class="action">{{ count }} copies</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

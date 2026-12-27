@@ -1,0 +1,5 @@
+<ul class="bars">
+  {% for row in rows %}
+  <li>{% if row.rows %}<details><summary class="bar{% if row.unknown %} unknown{% endif %}">{% include 'catalogue/_bar.html' %}</summary>{% include 'catalogue/_bars.html' with rows=row.rows %}</details>{% else %}<div class="bar{% if row.unknown %} unknown{% endif %}">{% include 'catalogue/_bar.html' %}</div>{% endif %}</li>
+  {% endfor %}
+</ul>

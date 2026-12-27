@@ -61,7 +61,7 @@ Only reading the photos costs money, about $0.09 a shelf. The first 43 shelves, 
 ### Good to know
 
 - **Your data stays out of GitHub.** The catalogue and the photos are in the `data` folder, which git ignores. A fork of a public project is public, so don't put photos, passwords or API keys anywhere else in the project folder.
-- **What is sent out:** the photos of the shelves you choose go to Anthropic, and titles and authors go to Finna and Open Library.
+- **What is sent out:** the photos of the shelves you choose go to Anthropic, and titles and authors go to Finna and Open Library. The names of authors also go to Wikidata, if you look up their nationalities.
 - **Only for your own computer.** There is no sign-in, so don't make the page available to others or put it on a server as it is.
 - **It is made for a home in Finland.** Books are looked up first in Finna, the Finnish library search, and the categories are Finnish library classes with Finnish names. Finna also has many books in other languages, and Open Library is asked next, but it gives no categories. To use another library, change `catalogue/sources.py`. The time zone is in `config/settings.py`.
 - **Make backups.** Nothing is copied anywhere by itself. See [Data and backups](#data-and-backups).
@@ -135,6 +135,20 @@ New books are looked up by themselves after they are saved. "Open the lookup" on
 
 In the lists of books, a click on an author shows all books of that author. Each of several authors has their own link. Books that have only the surname on the spine are listed last, under "Only the surname is known", and some of them may be by another author with the same name.
 
+## Statistics
+
+"Statistics" at the bottom of the first page counts the books by author, authors' nationality, language, library category, publishing decade, publisher and room, and shows how many have library info and an ISBN. Everything is counted again when the page is opened.
+
+- The spine rarely tells the year. If the year of your edition is not known, the library records are used, but only if they are all from the same decade. The publisher works the same way.
+- A book can be in several library categories, so they add up to more than the number of books. The same is true of nationalities.
+
+The nationalities come from Wikidata, which is free. Open "Not known" in that section, or go to `/authors/countries/`, and press "Look up". Do it again after adding books by new authors.
+
+- Only the names of the authors are sent, about 1,000 names in three minutes.
+- A clear match is saved. If several people have the same name, or the person does not seem to write books, you choose the right one from a list or type the country.
+- A nationality means the citizenships in Wikidata. Old states are counted as today's countries, so Goethe is German. The list is in `catalogue/countries.py`.
+- To correct a country, open the author's page and click the country under the name. The lookup never changes what you have chosen or typed.
+
 ## Seeing the place on a picture
 
 "Add a room picture" on the first page takes a picture of a room. Choose a bookcase, click its four corners, and drag the lines to the shelf boards. If the top is counted as shelf 1, include the books on it. After saving, the search and the page of a book show the shelf on the picture, and a click makes it larger.
@@ -169,7 +183,9 @@ uv run python manage.py test
 - `catalogue/claude.py`: the request to Claude
 - `catalogue/jobs.py`: reading in the background
 - `catalogue/lookups.py`: looking books up in the background, and using the answers
-- `catalogue/sources.py`: the requests to Finna, Open Library and Finto
+- `catalogue/statistics.py` and `library_classes.py`: the numbers on the statistics page, and the names of the main library classes
+- `catalogue/authors.py` and `countries.py`: the authors' nationalities, and today's names of old states
+- `catalogue/sources.py`: the requests to Finna, Open Library, Finto and Wikidata
 - `catalogue/matching.py`: when a catalogue's book is the same as the one on the spine
 - `catalogue/views.py`, `photo_views.py`, `picture_views.py`, `lookup_views.py`, `forms.py`, `templates`, `static`: the pages
 - `accounts`: the user accounts, not used yet

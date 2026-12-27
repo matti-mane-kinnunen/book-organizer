@@ -43,6 +43,23 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .records ul { list-style: none; margin: 0; padding: 0; }
 .records li { padding: .75rem 0; border-top: 1px solid var(--line); }
 .records dl { margin: .5rem 0; }
+/* One colour: every bar shows a number of books, and the number is always beside it. */
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars .bar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 3rem 3.5rem; gap: .75rem; align-items: center; padding: .3rem 0; overflow-wrap: anywhere; }
+.bars .bar b { font-weight: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.bars .share { color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+.bars i { display: block; height: .7rem; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.bars .unknown { color: var(--dim); }
+.bars summary { cursor: pointer; list-style: none; }
+.bars summary::-webkit-details-marker { display: none; }
+.bars summary .label::before { content: '▸ '; color: var(--accent); font-size: 1.4em; line-height: 1; }
+.bars details[open] > summary .label::before { content: '▾ '; }
+.bars .bars { margin: 0 0 .5rem; }
+.bars .bars .label { padding-left: 1.25rem; }
+@media (max-width: 34rem) {
+  .bars .bar { grid-template-columns: minmax(0, 1fr) 3rem 3.5rem; gap: .1rem .5rem; }
+  .bars .track { grid-column: 1 / -1; grid-row: 2; }
+}
 .fields { max-width: 32rem; }
 .fields > div { margin: 1rem 0; }
 .fields label { display: block; font-weight: 600; }
@@ -109,6 +126,8 @@ button:disabled { opacity: .5; cursor: default; }
 .suggestion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .35rem 0 .35rem 1rem; overflow-wrap: anywhere; }
 .suggestion button { flex-shrink: 0; }
 .action form { display: inline; }
+form.country { display: flex; flex-wrap: wrap; gap: .5rem; padding: .35rem 0 .35rem 1rem; }
+details.country { margin: 0 0 1rem; }
 main.wide { max-width: 100rem; }
 /* Marking bookcases on a picture of a room. */
 /* So that the tools stay in sight along the whole picture, not only inside the form. */
