@@ -1,11 +1,13 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, ProtectedError
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import pluralize
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import author_views, authors, lookups, pictures, services
+from . import author_views, authors, lookups, pictures, search_file, services
 from . import statistics as numbers
 from .forms import BookcaseForm, CopyForm, NewBookForm, ShelfForm, TitleForm
 from .models import Bookcase, Category, Copy, Lookup, Picture, Shelf, Title
@@ -240,6 +242,13 @@ def back_up(request):
     path = services.back_up()
     messages.success(request, f'The catalogue was backed up to {path}.')
     return redirect('home')
+
+
+def make_search_file(request):
+    """The search as one file, for the other computers at home (D40)."""
+    name = f'Books {timezone.localdate()}.html'
+    headers = {'Content-Disposition': f'attachment; filename="{name}"'}
+    return HttpResponse(search_file.make(), headers=headers)
 
 
 def _number(text):

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# The file cannot send anything anywhere. #}
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <title>Book search</title>
+  <style>{{ style }}</style>
+</head>
+<body>
+  <header>
+    <span class="brand">Book search</span>
+    <form class="search" role="search">
+      <input type="search" placeholder="Title, author, category or ISBN" aria-label="Search for a book" autocomplete="off" autofocus>
+      <button>Search</button>
+    </form>
+  </header>
+  <main>
+    <noscript><p class="message error">This page needs JavaScript. Open the file in a browser such as Safari, Chrome or Edge.</p></noscript>
+    <p id="count" role="status"></p>
+    <div id="results"></div>
+    <footer><p>{{ data.copies|length }} books and other items, as they were on {{ made|date:'j F Y' }} at {{ made|date:'H.i' }}. Later changes are not in this file.</p></footer>
+  </main>
+  <dialog aria-label="Where the book is"><button type="button" class="quiet">Close</button><div></div></dialog>
+  {{ data|json_script:'catalogue-data' }}
+  <script>{{ rules }}</script>
+  <script>{{ script }}</script>
+</body>
+</html>

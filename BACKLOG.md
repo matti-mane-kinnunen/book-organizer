@@ -9,6 +9,7 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 - [ ] Matti: name the bookcases outside the living room and the corridor, such as the one in photo 7791 (D4).
 - [ ] Matti: take better photos of c-1 and c-2, two or three shelves per photo (D15), planned for 2026-12-28. The present photos work reasonably. On 2026-12-27 shelves 5 and 6 of c-2 had no books in the catalogue yet.
 - [ ] Matti: take the middle photo of d-2 again. It cuts off the first book on shelf 4.
+- [ ] Matti: try the search file (D40) on the other laptops. It has been tried only in Chrome on this Mac, not in Safari, on Windows or on a phone.
 - [ ] Improve the shelf finder: it misses some boards and often the sides, so the frames must be corrected by hand. White and dark boards are untested.
 - [ ] Check that Claude tells magazines, maps and notebooks from books (D13). On a-1 and b-1 it marked 4 magazines, 2 maps and 2 notebooks. Matti removed the ones that could not be read, and has not said whether the rest were right.
 
@@ -40,7 +41,6 @@ Another Claude read the whole repository. The twelve things that Matti chose to 
 
 - [ ] Showing on the picture also roughly how far along the shelf the book is (D26). The order of the books is known, but not their thickness.
 - [ ] Adding a shelf at the top or in the middle of a numbered bookcase, so that the others shift by one (D23). Needed only if books are put on top of a bookcase that had none there.
-- [ ] Using the catalogue on Matti's own MacBook at home: a search-only copy there, or the main catalogue there and the copy on this one. Decide which, and how the copy is brought over.
 - [ ] Going online (D7), put off by D24 until there are more users or services to share the cost. Looked at on 2026-12-26. Prices are without VAT where the page says so, and must be checked again before ordering.
   - A managed service: Fly.io 1 GB in Frankfurt $7.73 and disk $0.15 per GB a month, Render 512 MB $7 and disk $0.25 per GB.
   - An own virtual server: UpCloud from about 3 euros (not checked on its own page), Hetzner CX23 5.99 euros, not available when checked.

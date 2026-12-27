@@ -13,6 +13,7 @@ urlpatterns = [
     path('statistics/', views.statistics, name='statistics'),
     path('holding/', views.holding, name='holding'),
     path('backup/', views.back_up, name='back_up'),
+    path('search-file/', views.make_search_file, name='search_file'),
     path('bookcases/add/', views.bookcase_edit, name='bookcase_add'),
     path('bookcases/<int:pk>/', views.bookcase, name='bookcase'),
     path('bookcases/<int:pk>/edit/', views.bookcase_edit, name='bookcase_edit'),

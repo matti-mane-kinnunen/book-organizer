@@ -4,6 +4,7 @@ What we have decided, and why. Newest first. Only Matti's decisions go here; ope
 
 | Decision | About | Changed later |
 |---|---|---|
+| [D40](#d40-other-computers-search-with-one-file). Other computers search with one file | Search and pictures | |
 | [D39](#d39-github-runs-the-tests-on-a-mac-at-every-push). GitHub runs the tests on a Mac at every push | The program | |
 | [D38](#d38-one-rule-tells-the-authors-of-a-book-apart). One rule tells the authors of a book apart | Authors | |
 | [D37](#d37-removing-a-bookcase-deletes-its-photos). Removing a bookcase deletes its photos | Data and backups | |
@@ -43,6 +44,23 @@ What we have decided, and why. Newest first. Only Matti's decisions go here; ope
 | [D3](#d3-claude-reads-the-first-catalogue-the-mac-reads-re-photographed-shelves). Claude reads the first catalogue, the Mac reads re-photographed shelves | Reading photos | Partly replaced by D21 |
 | [D2](#d2-look-books-up-in-finna-then-open-library). Look books up in Finna, then Open Library | Library data | |
 | [D1](#d1-build-the-catalogue-from-photos-first). Build the catalogue from photos first | Reading photos | |
+
+## D40. Other computers search with one file
+
+**Date:** 2026-12-27
+
+**Decision:** This Mac keeps the only catalogue that can be changed. The other laptops at home get a search file: one file that is made with a button, copied to them and opened in a browser. It finds the same books as the program and shows the shelf on the picture of the room.
+
+**Why:** The other laptops are only for finding books. Nothing has to be installed on them, and it costs nothing (D24).
+
+**Alternatives considered:**
+- The program on each laptop, only for searching. No second search to write, and the statistics and authors' pages too, but it must be installed, started in Terminal and updated on every laptop.
+- A server. Always up to date, but about 100 euros a year, and sign-in and security to look after.
+
+**Consequences:**
+- The file is as old as the day it was made, which is written at the bottom of its page. After adding books a new one must be made and copied.
+- The search exists twice, in Python and in JavaScript. A test runs the same searches with both and compares the results, so a change to one must be made to the other.
+- Anyone who has the file sees the list of books and the pictures of the home. Notes about books are not in it.
 
 ## D39. GitHub runs the tests on a Mac at every push
 

@@ -159,6 +159,15 @@ The nationalities come from Wikidata, which is free. Open "Not known" in that se
 - If a bookcase is on more than one picture, the one where it is largest is used.
 - After the number of shelves changes, the whole bookcase is shown until you open the picture, choose the bookcase and save its lines again.
 
+## Searching on other computers
+
+"Make a search file" at the bottom of the first page saves one file, such as `Books 2026-12-27.html`, in your Downloads folder. Copy it to another computer and double-click it. It opens in the browser and needs neither this program nor an internet connection.
+
+- It finds the same books as the search here, and a click on the place shows the shelf on the picture of the room. Nothing can be changed in it.
+- It does not update itself. After adding or moving books, make a new file and replace the old one. The date is at the bottom of its page.
+- If you send it through Google Drive or a similar service, download it on the other computer before opening it.
+- Anyone who has the file can see your books and the pictures of your rooms. Notes about books are not in it.
+
 ## Data and backups
 
 Everything is in the `data` folder, which is not in git. "Back up now" on the front page, or this command, saves a copy of the catalogue in `data/backups`. The photos in `data/photos` are not included:
@@ -203,6 +212,7 @@ GitHub runs the same tests on a Mac at every push, and shows the result next to 
 - `catalogue/photos.py`: from a photo to an approved shelf
 - `catalogue/compare.py`: which books of a new list are still here, moved, new or not seen
 - `catalogue/pictures.py`: where the shelves are on the pictures of rooms
+- `catalogue/search_file.py`, with `search_rules.js` and `search_file.js` in `static`: the search file for other computers. A change to the search in `services.py` must be made in `search_rules.js` too
 - `catalogue/images.py` and `mac/shelfphoto.swift`: finding and cutting shelves, only on a Mac
 - `catalogue/claude.py`: the request to Claude
 - `catalogue/jobs.py`: reading in the background
