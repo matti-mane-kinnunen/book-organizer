@@ -5,10 +5,9 @@ Open questions and waiting tasks. When a question is settled, move it to [DECISI
 ## Tasks
 
 - [ ] Matti: go through the books to check and the ones not found on the lookup page (D11).
-- [ ] Matti: add the picture of the living room and mark its bookcases, and take one of the corridor for c-1 and c-2 (D26).
 - [ ] Photographing again (D19): a book that is taken off completely, and a new book, have not been tried with a real photo yet.
 - [ ] Matti: name the bookcases outside the living room and the corridor, such as the one in photo 7791 (D4).
-- [ ] Matti: photograph c-1 and c-2 again, two or three shelves per photo (D15). They have seven shelves each in one photo.
+- [ ] Matti: take better photos of c-1 and c-2, two or three shelves per photo (D15), planned for 2026-12-28. The present photos work reasonably. On 2026-12-27 shelves 5 and 6 of c-2 had no books in the catalogue yet.
 - [ ] Matti: take the middle photo of d-2 again. It cuts off the first book on shelf 4.
 - [ ] Improve the shelf finder: it misses some boards and often the sides, so the frames must be corrected by hand. White and dark boards are untested.
 - [ ] Check that Claude tells magazines, maps and notebooks from books (D13). On a-1 and b-1 it marked 4 magazines, 2 maps and 2 notebooks. Matti removed the ones that could not be read, and has not said whether the rest were right.
