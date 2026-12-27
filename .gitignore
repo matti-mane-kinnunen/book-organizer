@@ -225,4 +225,6 @@ __marimo__/
 # Book organizer: the catalogue, backups and the secret key stay on this computer
 /data/
 /data*.zip
+# Photos of the shelves, for testing
+/photos/
 .DS_Store

@@ -98,8 +98,11 @@ class ClaudeTests(SimpleTestCase):
         broken = [('', 'end_turn'), ('{"books"', 'end_turn'), ('{"books": []}', 'max_tokens'),
                   ('', 'refusal'), ('', 'schema_enforcement_failed')]  # fmt: skip
         for text, reason in broken:
-            with self.subTest(text, reason=reason), self.assertRaises(claude.ReadingError):
-                claude.parse(self.response(text, reason))
+            with self.subTest(text, reason=reason):
+                with self.assertRaises(claude.ReadingError) as raised:
+                    claude.parse(self.response(text, reason))
+                # It is paid for all the same.
+                self.assertEqual((raised.exception.input_tokens, raised.exception.output_tokens), (10, 5))
 
     def test_request_keeps_the_order_of_the_pieces(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -114,6 +117,9 @@ class ClaudeTests(SimpleTestCase):
         request = mock.Mock()
         for error, text in [
             (anthropic.APIConnectionError(request=request), 'No connection'),
+            (anthropic.APITimeoutError(request=request), 'did not answer in 5 minutes'),
+            (anthropic.RateLimitError('x', response=mock.Mock(status_code=429), body=None), 'too many'),
+            (anthropic.OverloadedError('x', response=mock.Mock(status_code=529), body=None), 'busy'),
             (anthropic.AuthenticationError('x', response=mock.Mock(status_code=401), body=None),
              'ant auth login'),
             (WorkloadIdentityError('refresh failed', status_code=400), 'ant auth login'),
@@ -126,6 +132,10 @@ class ClaudeTests(SimpleTestCase):
                 client.return_value.beta.messages.create.side_effect = error
                 with self.assertRaisesMessage(claude.ReadingError, text):
                     claude.read_shelf([])
+                self.assertEqual(client.call_args.kwargs['max_retries'], 0)
+                # Only a rejected sign-in, which costs nothing, is tried once more (D35).
+                tries = 2 if isinstance(error, anthropic.AuthenticationError) else 1
+                self.assertEqual(client.return_value.beta.messages.create.call_count, tries)
 
 
 class PhotoTestCase(TestCase):
@@ -247,6 +257,23 @@ class WorkTests(PhotoTestCase):
         self.assertEqual((reading.status, reading.error), (Status.WAITING, ''))
         self.assertEqual(self.started.call_count, 2)
 
+    def test_every_try_is_counted_in_the_cost(self):
+        reading = self.start(1, 1)[0]
+        cut_off = claude.ReadingError('The list was too long and was cut off.', 1_000_000, 100_000)
+        answer = claude.Answer([item('A')], 'm', 500_000, 0)
+        with (
+            mock.patch.object(images, 'cut_shelf', return_value=(None, [])),
+            mock.patch.object(claude, 'read_shelf', side_effect=[cut_off, answer]),
+        ):
+            jobs.read(reading.pk)
+            page = self.client.get(reverse('photo', args=[reading.photo_id]))
+            self.assertContains(page, 'cut off')
+            self.assertContains(page, 'cost $6.00')
+            self.client.post(reverse('reading_retry', args=[reading.pk]))
+            jobs.read(reading.pk)
+        page = self.client.get(reverse('photo', args=[reading.photo_id]))
+        self.assertContains(page, 'cost $8.00')
+
     def test_stopped_server_is_noticed(self):
         reading = self.start(1, 1)[0]
         page = reverse('photo', args=[reading.photo_id])
@@ -322,6 +349,23 @@ class PhotoPageTests(PhotoTestCase):
         self.assertFalse(Photo.objects.exists())
         self.assertEqual(list(Path(settings.PHOTO_DIR).iterdir()), [])
 
+    def test_photos_left_from_before_a_restored_backup(self):
+        """The folders of later photos are kept, and their numbers are not used again (D33)."""
+        last = self.photo().pk
+        for number in (last + 1, last + 3):
+            folder = Path(settings.PHOTO_DIR) / str(number)
+            folder.mkdir()
+            (folder / 'original').write_bytes(b'later')
+        for number in (last + 4, last + 5):
+            response = self.upload(
+                prepare=mock.DEFAULT, find_shelves=mock.Mock(return_value=self.layout(2))
+            )
+            self.assertContains(response, 'Check the shelves')
+            photo = Photo.objects.get(pk=number)
+            self.assertEqual((photo.folder / 'original').read_bytes(), b'photo')
+        self.assertEqual(Photo.objects.count(), 3)
+        self.assertEqual((folder / 'original').read_bytes(), b'later')
+
     def test_remove_photo(self):
         reading = self.ready(1, item('A'))
         folder = reading.photo.folder
@@ -333,6 +377,29 @@ class PhotoPageTests(PhotoTestCase):
         photos.save_reading(reading, compare.make_plan(reading.shelf, self.rows({'name': 'A'})))
         self.client.post(reverse('photo_delete', args=[reading.photo_id]))
         self.assertTrue(Photo.objects.exists())
+
+    def test_removing_a_bookcase_removes_its_photos(self):
+        page = reverse('bookcase_delete', args=[self.bookcase.pk])
+        self.assertNotContains(self.client.get(page), 'photo')
+        other = Photo.objects.create(bookcase=Bookcase.objects.create(label='d-2'), file_name='y.heic')
+        folders = [self.photo().folder, self.photo().folder]
+        for folder in [*folders, other.folder]:
+            folder.mkdir()
+        response = self.client.get(page)
+        self.assertContains(response, 'Remove d-1, its shelves and its 2 photos?')
+        self.assertContains(response, 'A backup does not bring them back')
+        copy = Copy.objects.create(title=Title.objects.create(name='A'), shelf=self.shelf(1), position=1)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertContains(self.client.post(page, follow=True), 'Move them first')
+        self.assertTrue(all(folder.exists() for folder in folders))
+        self.assertEqual(Photo.objects.count(), 3)
+        services.delete_copy(copy)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(page, follow=True)
+        self.assertContains(response, 'd-1 was removed with its 2 photos')
+        self.assertFalse(any(folder.exists() for folder in folders))
+        self.assertTrue(other.folder.exists())
+        self.assertEqual(Photo.objects.get(), other)
 
     def test_correct_and_save_a_list(self):
         reading = self.ready(

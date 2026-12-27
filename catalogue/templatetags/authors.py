@@ -2,7 +2,7 @@ from django import template
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 
-from ..text import split_authors
+from ..text import clean_author, split_authors
 
 register = template.Library()
 
@@ -14,8 +14,9 @@ def author_links(author):
         '',
         '{}{}',
         (
-            (format_html('<a href="{}">{}</a>', _url(name), name) if name else '', separator)
-            for name, separator in split_authors(author)
+            (format_html('<a href="{}">{}</a>', _url(name), part) if name else part, separator)
+            for part, separator in split_authors(author)
+            for name in [clean_author(part)]
         ),
     )
 

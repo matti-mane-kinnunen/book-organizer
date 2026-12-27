@@ -33,6 +33,7 @@ def stored_files(photo, upload):
 
     The transaction takes back the row, but not the files.
     """
+    _skip_used_numbers(photo)
     photo.folder.mkdir(parents=True)
     try:
         original = photo.folder / 'original'
@@ -44,6 +45,20 @@ def stored_files(photo, upload):
     except Exception:
         shutil.rmtree(photo.folder, ignore_errors=True)
         raise
+
+
+def _skip_used_numbers(photo):
+    """Give a new photo the next free number, if there is already a folder with its number.
+
+    After a backup is restored, the folders of later photos are still on the disk. They are left
+    alone, because the later catalogue may be taken back into use (D33).
+    """
+    if photo.folder.exists():
+        used = [int(f.name) for f in photo.folder.parent.iterdir() if f.name.isdecimal()]
+        # Not photo.delete(), which would also remove the folder.
+        type(photo).objects.filter(pk=photo.pk).delete()
+        photo.pk = max(used) + 1
+        photo.save(force_insert=True)
 
 
 def suggest_first_shelf(bookcase):

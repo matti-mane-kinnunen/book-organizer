@@ -6,6 +6,7 @@ from django.urls import reverse
 from .. import authors, sources, statistics
 from ..countries import today
 from ..models import Author, Copy, Lookup, Title
+from ..text import clean_author
 from .test_lookups import record
 
 Status = Author.Status
@@ -39,10 +40,11 @@ class RuleTests(SimpleTestCase):
         for name, clean in [
             ('Edited by Irving Howe', 'Irving Howe'), ('Juho Saari (toim.)', 'Juho Saari'),
             ('Toim. Timo Mykrä', 'Timo Mykrä'), ('John D. Gartner', 'John D. Gartner'),
-            ('Ed McBain', 'Ed McBain'), ('(toim.)', '(toim.)'),
+            ('Ed McBain', 'Ed McBain'), ('Carreras editor', 'Carreras'), ('(toim.)', ''), ('editors', ''),
+            ('H.D.', 'H.D.'),
         ]:  # fmt: skip
             with self.subTest(name):
-                self.assertEqual(authors.clean(name), clean)
+                self.assertEqual(clean_author(name), clean)
 
     def test_choose(self):
         writer, footballer = person('x', 'Finland'), person('x', 'Peru', links=80, work=['football player'])
@@ -144,6 +146,26 @@ class CountryTests(TestCase):
         ):
             self.assertEqual([p['name'] for p in authors._search(names)], names)
 
+    def test_an_odd_answer_leaves_out_only_its_own_author(self):
+        def search(names):
+            if 'Some Author3' in names:
+                raise KeyError('links')
+            return [person(name, 'Peru') for name in names]
+
+        for number in range(5):
+            self.add(f'Some Author{number}')
+        with mock.patch.object(authors, 'start'):
+            authors.look_up_new()
+        with (
+            mock.patch.object(sources, 'search_wikidata', side_effect=search),
+            mock.patch.object(sources, 'WIKIDATA_PAUSE', 0),
+            self.assertLogs('catalogue.authors', 'ERROR') as logged,
+        ):
+            self.assertFalse(authors.work_once(authors.in_catalogue()))
+        self.assertEqual(len(logged.output), 1)
+        self.assertEqual(Author.objects.get(status=Status.MISSING).name, 'Some Author3')
+        self.assertEqual(Author.objects.filter(status=Status.FOUND).count(), 4)
+
     def test_a_failed_lookup_can_be_continued(self):
         self.add('Ha Jin')
         with mock.patch.object(authors, 'start'):
@@ -163,7 +185,7 @@ class CountryTests(TestCase):
         self.add('<b>John</b> Gray', name='<i>Dogs')
         self.add('Nobody <b>', name='B')
         people = [person('<b>John< Gray', c, pk=f'Q{n}', text='<u>text') for n, c in enumerate(['UK', 'Peru'])]
-        with mock.patch.object(authors, 'split_authors', side_effect=lambda author: [(author, '')]):
+        with mock.patch.object(authors, 'author_names', side_effect=lambda author: [author]):
             people = [p | {'name': '<b>John</b> Gray'} for p in people]
             self.look_up(*people)
             response = self.client.get(reverse('countries'))

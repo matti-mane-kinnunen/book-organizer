@@ -7,7 +7,7 @@
 <div class="viewer sticky" id="viewer" tabindex="0" aria-label="Photo of the shelf, scrolls sideways"><img src="{% url 'reading_image' reading.pk %}" alt="{{ reading.shelf }}"></div>
 <p>Correct the marked ones, compare the number of items with the photo, and save. Open any other line to correct it. A line without a title is saved as “Unknown book”.</p>
 {% if known or moved or ask %}<p class="message">Compared with the catalogue: {{ here }} still here{% if moved %}, {{ moved }} moved here{% endif %}{% if new %}, {{ new }} new{% endif %}{% if ask %}, {{ ask }} to choose{% endif %}{% if unreadable %}, {{ unreadable }} not readable{% endif %}, {{ not_seen|length }} not seen. Nothing changes before you save.</p>{% endif %}
-<form method="post" id="items-form">
+<form method="post" id="items-form"{% if request.method == 'POST' %} data-unsaved{% endif %}>
   {% csrf_token %}
   {{ forms.management_form }}
   {{ forms.non_form_errors }}

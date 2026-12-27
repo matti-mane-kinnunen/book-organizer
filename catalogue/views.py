@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import pluralize
 from django.views.decorators.http import require_POST
 
 from . import author_views, authors, lookups, pictures, services
@@ -97,15 +98,22 @@ def bookcase_edit(request, pk=None):
 
 def bookcase_delete(request, pk):
     bookcase = get_object_or_404(Bookcase, pk=pk)
+    count = bookcase.photos.count()
+    its_photos = f'{count} photo{pluralize(count)}'
     if request.method == 'POST':
         try:
-            bookcase.delete()
+            services.delete_bookcase(bookcase)
         except ProtectedError:
             messages.error(request, f'{bookcase} has books in it. Move them first.')
             return redirect(bookcase)
-        messages.success(request, f'{bookcase} was removed.')
+        with_photos = f' with its {its_photos}' if count else ''
+        messages.success(request, f'{bookcase} was removed{with_photos}.')
         return redirect('home')
-    return _confirm(request, f'Remove {bookcase} and its shelves?', bookcase)
+    question, detail = f'Remove {bookcase} and its shelves?', ''
+    if count:
+        question = f'Remove {bookcase}, its shelves and its {its_photos}?'
+        detail = 'The photos are deleted from the disk. A backup does not bring them back.'
+    return _confirm(request, question, bookcase, detail)
 
 
 def shelf(request, pk):

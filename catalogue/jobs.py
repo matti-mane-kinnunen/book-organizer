@@ -8,6 +8,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 
 from django.db import close_old_connections, connection, transaction
+from django.db.models import F
 
 from . import claude, images
 from .models import ShelfReading
@@ -57,17 +58,27 @@ def read(pk):
     try:
         _, pieces = images.cut_shelf(reading.photo.full, reading.folder, reading.box)
         answer = claude.read_shelf(pieces)
-    except (images.PhotoError, claude.ReadingError) as error:
+    except images.PhotoError as error:
         _update(pk, status=Status.FAILED, error=str(error)[:500])
+        return
+    except claude.ReadingError as error:
+        _update(pk, status=Status.FAILED, error=str(error)[:500], **_paid(error))
         return
     _update(
         pk,
         status=Status.READY,
         items=answer.items,
         model=answer.model,
-        input_tokens=answer.input_tokens,
-        output_tokens=answer.output_tokens,
+        **_paid(answer),
     )
+
+
+def _paid(answer):
+    """The tokens of this answer, added to those of the earlier tries of the same shelf."""
+    return {
+        'input_tokens': F('input_tokens') + answer.input_tokens,
+        'output_tokens': F('output_tokens') + answer.output_tokens,
+    }
 
 
 def _update(pk, **values):

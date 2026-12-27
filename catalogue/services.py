@@ -10,7 +10,7 @@ from django.db.models import Case, Count, Q, When
 from django.utils import timezone
 
 from .models import Copy, Move, Shelf, Title
-from .text import normalise, split_authors
+from .text import author_names, isbn_forms, normalise
 
 
 @transaction.atomic
@@ -92,6 +92,22 @@ def delete_copy(copy):
 
 
 @transaction.atomic
+def delete_bookcase(bookcase):
+    """Delete an empty bookcase for good, with its photos and their files (D37)."""
+    for photo in bookcase.photos.all():
+        # One by one, because the files are deleted by Photo.delete(). They stay if this fails.
+        photo.delete()
+    bookcase.delete()
+
+
+@transaction.atomic
+def join(title, same):
+    """Make the copies of a title copies of another one, and delete the title (D36)."""
+    title.copies.update(title=same)
+    title.delete()
+
+
+@transaction.atomic
 def set_shelf_count(bookcase, count):
     """Add shelves at the bottom, or remove empty ones from the bottom."""
     extra = bookcase.shelves.filter(number__gt=count)
@@ -133,11 +149,9 @@ def search(query):
     for word in words:
         titles = titles.filter(_has('contains', word))
         best = best.filter(_has('startswith', word) | _has('contains', f' {word}'))
-    isbn = ''.join(words).upper()
-    found, at_start = Q(title__in=titles), Q(title__in=best)
-    if len(isbn) in (10, 13):
-        found |= Q(isbn=isbn)
-        at_start |= Q(isbn=isbn)
+    same_isbn = Q(isbn__in=isbn_forms(''.join(words)))
+    found = Q(title__in=titles) | same_isbn
+    at_start = Q(title__in=best) | same_isbn
     return (
         Copy.objects.filter(found)
         .annotate(inside=Case(When(at_start, then=False), default=True))
@@ -167,8 +181,7 @@ def by_surname(name):
     full = normalise(name)
     return _by_authors(
         lambda author: any(
-            surname and full.endswith(f' {surname}')
-            for surname in (normalise(part) for part, _ in split_authors(author))
+            full.endswith(f' {surname}') for surname in map(normalise, author_names(author))
         )
     )
 

@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .. import services
 from ..models import Bookcase, Category, Copy, Room, Shelf, Title
-from ..text import clean_isbn, normalise, split_authors
+from ..text import author_names, clean_isbn, isbn_forms, normalise, split_authors
 
 
 class TextTests(SimpleTestCase):
@@ -27,6 +27,19 @@ class TextTests(SimpleTestCase):
             with self.subTest(wrong), self.assertRaises(ValueError):
                 clean_isbn(wrong)
 
+    def test_isbn_forms(self):
+        for short, long in [
+            ('0306406152', '9780306406157'),
+            ('080442957X', '9780804429573'),
+            ('9524711281', '9789524711289'),
+        ]:
+            with self.subTest(short):
+                self.assertEqual(isbn_forms(short), {short, long})
+                self.assertEqual(isbn_forms(long), {short, long})
+        self.assertEqual(isbn_forms('979-10-90636-07-1'), {'9791090636071'})
+        for wrong in ('', '9780306406158', '1234567890123', 'talvisota'):
+            self.assertEqual(isbn_forms(wrong), set())
+
     def test_split_authors(self):
         for author, names in [
             ('Paul Auster', ['Paul Auster']),
@@ -36,11 +49,25 @@ class TextTests(SimpleTestCase):
             ('Seneca; Juhana Torkki', ['Seneca', 'Juhana Torkki']),
             ('Anders Sandberg', ['Anders Sandberg']),
             ('N/A', ['N/A']),
+            ('Sperling • McFadden', ['Sperling', 'McFadden']),
+            ('Jonathan Spence – Annping Chin', ['Jonathan Spence', 'Annping Chin']),
+            ('Steve Ignorant with Steve Pottinger', ['Steve Ignorant', 'Steve Pottinger']),
+            ('Andrews-Hanna', ['Andrews-Hanna']),
         ]:
             with self.subTest(author):
                 parts = split_authors(author)
                 self.assertEqual([name for name, _ in parts], names)
                 self.assertEqual(''.join(name + separator for name, separator in parts), author)
+
+    def test_author_names(self):
+        for author, names in [
+            ('Edited by Irving Howe and Ilana Wiener Howe', ['Irving Howe', 'Ilana Wiener Howe']),
+            ('Pucher and Buehler, editors', ['Pucher', 'Buehler']),
+            ('Ekkehard Martens/Herbert Schnädelbach (Hg.)', ['Ekkehard Martens', 'Herbert Schnädelbach']),
+            ('', []), ('&', []), ('editors', []),
+        ]:  # fmt: skip
+            with self.subTest(author):
+                self.assertEqual(author_names(author), names)
 
 
 class CatalogueMixin:
@@ -276,6 +303,10 @@ class PageTests(CatalogueTestCase):
                 self.assertContains(response, eco)
                 self.assertContains(response, ' &amp; <a href="/authors/?name=Riitta+Ek">')
         self.assertContains(self.client.get(reverse('holding')), 'name=ECO">ECO</a>')
+        self.add('Edited', self.two, author='Edited by Eva Ax and Bo Ho, editors')
+        response = self.client.get(reverse('shelf', args=[self.two.pk]))
+        link = '<a href="/authors/?name=Eva+Ax">Edited by Eva Ax</a> and <a href="/authors/?name=Bo+Ho">Bo Ho</a>'
+        self.assertContains(response, link + ', editors')
         for name, found in [
             ('Eco', ['Joint', 'Loose']), ('Umberto Eco', ['Joint']), ('riitta ék', ['Joint']),
             ('', []), ('&', []),
@@ -308,9 +339,14 @@ class PageTests(CatalogueTestCase):
 
     def test_isbn_is_a_full_match(self):
         copy = self.add('A', self.one)
-        copy.isbn = '9780306406157'
-        copy.save()
-        self.assertEqual([c.inside for c in services.search('978-0-306-40615-7')], [False])
+        # Either form finds the book, whichever is stored: Finna gives 10 digits, barcodes have 13.
+        for stored in ('9780306406157', '0306406152'):
+            copy.isbn = stored
+            copy.save()
+            for query in ('978-0-306-40615-7', '9780306406157', '0-306-40615-2', '0306406152'):
+                with self.subTest(stored=stored, query=query):
+                    self.assertEqual([c.inside for c in services.search(query)], [False])
+            self.assertFalse(services.search('978030640615').exists())
 
     def test_long_search_has_pages(self):
         for n in range(101):

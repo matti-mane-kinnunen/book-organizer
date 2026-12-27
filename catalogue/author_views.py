@@ -5,7 +5,7 @@ from django.views.decorators.http import require_POST
 
 from . import authors
 from .models import Author
-from .text import normalise
+from .text import author_names, normalise
 
 Status = Author.Status
 # Suggestions take room, so only the first ones are shown until they are dealt with.
@@ -18,7 +18,7 @@ def on_author_page(name):
     if len(found) != 1:
         return None
     key = found.pop()
-    return Author.objects.filter(key=key).first() or Author(key=key, name=authors.clean(name))
+    return Author.objects.filter(key=key).first() or Author(key=key, name=author_names(name)[0])
 
 
 def country_list(request):
