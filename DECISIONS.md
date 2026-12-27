@@ -2,6 +2,23 @@
 
 What we have decided, and why. Newest first. Only Matti's decisions go here; open questions and tasks are in [BACKLOG.md](BACKLOG.md). If a decision changes, add a new one and mark the old one as replaced.
 
+## D27. Books with only the author's surname are listed apart on the author's page
+
+**Date:** 2026-12-27
+
+**Decision:** An author in a list of books is a link to a page with the author's books. Books that have only the surname as the author come after them, under the heading "Only the surname is known". The names in the catalogue are not changed.
+
+**Why:** Many spines have only the surname. The page of Haruki Murakami showed 4 books, and 7 more had only "Murakami".
+
+**Alternatives considered:**
+- Matti corrects the names by hand. The catalogue itself becomes right, but it is slow.
+- The app suggests full names, and Matti accepts each one. Also corrects the catalogue, but is the most to build and knows only the names already in it.
+- Leave it until the study is added.
+
+**Consequences:**
+- A common surname brings in books by others: *Bicycling Science* by another Wilson is on the page of Colin Wilson. The page says that this can happen.
+- The short names stay in the catalogue. They can still be corrected later.
+
 ## D26. The search shows the shelf on a picture of the room
 
 **Date:** 2026-12-27

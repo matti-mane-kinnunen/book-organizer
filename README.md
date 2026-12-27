@@ -54,6 +54,10 @@ New books are looked up by themselves after they are saved. "Open the lookup" on
 - If the title or author differs, or the spine has no author, the lookup page shows suggestions to choose from.
 - After you correct a title or an author, the book is looked up again.
 
+## Books of an author
+
+In the lists of books, a click on an author shows all books of that author. Each of several authors has their own link. Books that have only the surname on the spine are listed last, under "Only the surname is known", and some of them may be by another author with the same name.
+
 ## Seeing the place on a picture
 
 "Add a room picture" on the first page takes a picture of a room. Choose a bookcase, click its four corners, and drag the lines to the shelf boards. If the top is counted as shelf 1, include the books on it. After saving, the search and the page of a book show the shelf on the picture, and a click makes it larger.

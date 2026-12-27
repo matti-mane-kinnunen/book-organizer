@@ -10,7 +10,7 @@ from django.db.models import Case, Count, Q, When
 from django.utils import timezone
 
 from .models import Copy, Move, Shelf, Title
-from .text import normalise
+from .text import normalise, split_authors
 
 
 @transaction.atomic
@@ -151,6 +151,35 @@ def _has(lookup, text):
     """The text is in the title, the author or a category."""
     in_category = Title.objects.filter(**{f'categories__search_text__{lookup}': text})
     return Q(**{f'search_text__{lookup}': text}) | Q(pk__in=in_category)
+
+
+def by_author(name):
+    """Copies of the titles that have every word of the name in the author."""
+    words = set(normalise(name).split())
+    return _by_authors(lambda author: words and words <= set(normalise(author).split()))
+
+
+def by_surname(name):
+    """Copies of the titles that have only the surname of this name as an author (D27).
+
+    'Murakami' for 'Haruki Murakami', and 'Le Guin' for 'Ursula K. Le Guin'.
+    """
+    full = normalise(name)
+    return _by_authors(
+        lambda author: any(
+            surname and full.endswith(f' {surname}')
+            for surname in (normalise(part) for part, _ in split_authors(author))
+        )
+    )
+
+
+def _by_authors(wanted):
+    titles = [pk for pk, author in Title.objects.values_list('pk', 'author') if wanted(author)]
+    return (
+        Copy.objects.filter(title__in=titles)
+        .select_related('title', 'shelf__bookcase')
+        .order_by('title__name', 'pk')
+    )
 
 
 def why_found(title, query):

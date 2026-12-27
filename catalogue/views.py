@@ -51,6 +51,17 @@ def category(request, pk):
     return render(request, 'catalogue/category.html', {'category': category, 'page': page})
 
 
+def author(request):
+    name = request.GET.get('name', '').strip()
+    page = Paginator(services.by_author(name), 100).get_page(request.GET.get('page'))
+    return render(request, 'catalogue/author.html', {
+        'name': name,
+        'page': page,
+        # After the last of the author's own books.
+        'surname_only': [] if page.has_next() else services.by_surname(name),
+    })  # fmt: skip
+
+
 def holding(request):
     """Books that were not seen in a new photo or were removed by hand (D19)."""
     copies = Copy.objects.filter(shelf=None).select_related('title')

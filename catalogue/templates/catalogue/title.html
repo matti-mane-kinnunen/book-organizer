@@ -1,8 +1,9 @@
 {% extends 'catalogue/base.html' %}
+{% load authors %}
 {% block title %}{{ title.name }}{% endblock %}
 {% block content %}
 <div class="heading">
-  <div><h1>{{ title.name }}</h1><p>{{ title.author|default:'No author' }}</p></div>
+  <div><h1>{{ title.name }}</h1><p>{{ title.author|author_links|default:'No author' }}</p></div>
   <nav><a class="button quiet" href="{% url 'title_edit' title.pk %}">Edit</a></nav>
 </div>
 <dl>

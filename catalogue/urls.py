@@ -6,6 +6,7 @@ urlpatterns = [
     path('', views.home, name='home'),
     path('search/', views.search, name='search'),
     path('categories/<int:pk>/', views.category, name='category'),
+    path('authors/', views.author, name='author'),
     path('holding/', views.holding, name='holding'),
     path('backup/', views.back_up, name='back_up'),
     path('bookcases/add/', views.bookcase_edit, name='bookcase_add'),

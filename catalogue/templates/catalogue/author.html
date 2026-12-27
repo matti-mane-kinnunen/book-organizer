@@ -1,0 +1,13 @@
+{% extends 'catalogue/base.html' %}
+{% block title %}{{ name|default:'Author' }}{% endblock %}
+{% block content %}
+<h1>{{ name|default:'Author' }}</h1>
+<p>{{ page.paginator.count }} book{{ page.paginator.count|pluralize }}.</p>
+{% include 'catalogue/_copies.html' with copies=page %}
+{% include 'catalogue/_pages.html' %}
+{% if surname_only %}
+<h2>Only the surname is known</h2>
+<p>Some of these may be by another author with the same surname.</p>
+{% include 'catalogue/_copies.html' with copies=surname_only %}
+{% endif %}
+{% endblock %}

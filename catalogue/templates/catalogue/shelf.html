@@ -1,4 +1,5 @@
 {% extends 'catalogue/base.html' %}
+{% load authors %}
 {% block title %}{{ shelf }}{% endblock %}
 {% block content %}
 <p class="crumbs"><a href="{{ shelf.bookcase.get_absolute_url }}">{{ shelf.bookcase }}</a></p>
@@ -13,7 +14,7 @@
   <tr>
     <td class="number">{{ copy.position }}</td>
     <td><a href="{{ copy.title.get_absolute_url }}">{{ copy.title.name }}</a>{% if copy.title.kind != 'book' %} <span class="tag">{{ copy.title.get_kind_display }}</span>{% endif %}</td>
-    <td>{{ copy.title.author }}</td>
+    <td>{{ copy.title.author|author_links }}</td>
     <td class="action"><a href="{% url 'copy_edit' copy.pk %}" aria-label="Move or edit {{ copy.title.name }}">Move</a></td>
   </tr>
   {% endfor %}

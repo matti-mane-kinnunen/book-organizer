@@ -1,4 +1,5 @@
 {% extends 'catalogue/base.html' %}
+{% load authors %}
 {% block title %}Lookup{% endblock %}
 {% block content %}
 {% if running %}<meta http-equiv="refresh" content="10">{% endif %}
@@ -19,7 +20,7 @@
   <li>
     <form method="post" action="{% url 'lookup_choose' lookup.pk %}">
       {% csrf_token %}
-      <p><strong><a href="{{ lookup.title.get_absolute_url }}">{{ lookup.title.name }}</a></strong> {{ lookup.title.author|default:'(no author)' }}
+      <p><strong><a href="{{ lookup.title.get_absolute_url }}">{{ lookup.title.name }}</a></strong> {{ lookup.title.author|author_links|default:'(no author)' }}
         <span class="dim">{% for copy in lookup.title.copies.all %}{% if copy.publisher %}{{ copy.publisher }} on the spine, {% endif %}{{ copy.place }}{% if not forloop.last %}; {% endif %}{% endfor %}</span></p>
       <p><label><input type="checkbox" name="rename"> Also use the catalogue's title and author</label></p>
       {% for group in lookup.suggestions %}
@@ -41,7 +42,7 @@
 <p>Check the spelling. After a correction the book is looked up again.</p>
 <ul class="list">
   {% for lookup in missing %}
-  <li><a href="{{ lookup.title.get_absolute_url }}">{{ lookup.title.name }}</a> <span>{{ lookup.title.author|default:'(no author)' }}</span>
+  <li><a href="{{ lookup.title.get_absolute_url }}">{{ lookup.title.name }}</a> <span>{{ lookup.title.author|author_links|default:'(no author)' }}</span>
     <span class="action"><a href="{% url 'title_edit' lookup.title.pk %}">Correct</a>
     <form method="post" action="{% url 'lookup_choose' lookup.pk %}">{% csrf_token %}<button name="choice" value="none" class="quiet">It is right</button></form></span></li>
   {% endfor %}
