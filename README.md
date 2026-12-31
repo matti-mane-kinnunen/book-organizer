@@ -167,7 +167,8 @@ The nationalities come from Wikidata, which is free. Open "Not known" in that se
 - It does not update itself. After adding or moving books, make a new file and replace the old one. The date is at the bottom of its page.
 - If you send it through Google Drive or a similar service, download it on the other computer before opening it.
 - Anyone who has the file can see your books and the pictures of your rooms. Notes about books are not in it.
-- It has been tried in Safari and Chrome on two Macs, but not on Windows or a phone.
+- On an iPhone, the search does not work if you open the file in the Files app, because Files shows only a preview. Save the file in Google Drive and open it from there in Safari instead.
+- It has been tried in Safari and Chrome on two Macs, and on an iPhone, but not on Windows or an Android phone.
 
 ## Data and backups
 
